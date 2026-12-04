@@ -643,6 +643,99 @@ final class EnablerTest extends TestCase
     }
 
     /**
+     * @return array<string, array{string, list<string>, string}> the content of the ini file, the existing files, and the expected module file
+     */
+    public static function provideModuleFileCases()
+    {
+        $extensionDir = '/usr/local/lib/php/extensions/no-debug-non-zts-20240924';
+
+        return [
+            'file name' => ["extension=http.so\n", ["{$extensionDir}/http.so"], "{$extensionDir}/http.so"],
+            'without suffix' => ["extension=http\n", ["{$extensionDir}/http.so"], "{$extensionDir}/http.so"],
+            'absolute path' => ["extension=\"/opt/php/http.so\"\n", ['/opt/php/http.so', "{$extensionDir}/http.so"], '/opt/php/http.so'],
+            'disabled' => [";extension=http.so\n", ["{$extensionDir}/http.so"], "{$extensionDir}/http.so"],
+            'no ini file' => ["extension=apcu.so\n", ["{$extensionDir}/http.so"], "{$extensionDir}/http.so"],
+            'compiled into PHP' => ["extension=apcu.so\n", ["{$extensionDir}/apcu.so"], ''],
+        ];
+    }
+
+    /**
+     * @dataProvider provideModuleFileCases
+     *
+     * @param string $iniContent
+     * @param list<string> $existingFiles
+     * @param string $expectedModuleFile
+     *
+     * @return void
+     */
+    public function testFindModuleFile($iniContent, array $existingFiles, $expectedModuleFile)
+    {
+        $fs = self::createFilesystem();
+        $fs->shouldReceive('isDirectory')->with(self::INI_DIR)->andReturn(true);
+        $fs->shouldReceive('listDirectoryContents')->with(self::INI_DIR)->andReturn(['README', 'some.ini']);
+        $fs->shouldReceive('readFile')->with(self::INI_DIR . '/some.ini')->andReturn($iniContent);
+        $fs->shouldReceive('isFile')->andReturnUsing(static function ($path) use ($existingFiles) {
+            return in_array($path, $existingFiles, true);
+        });
+        $php = self::createPHPInfo();
+        $php->shouldReceive('getIniScanDirs')->andReturn([self::INI_DIR]);
+        $php->shouldReceive('getExtensionDir')->andReturn('/usr/local/lib/php/extensions/no-debug-non-zts-20240924');
+        $enabler = new Enabler($php, $fs, new \IPE\Logger(), new Options());
+        self::assertSame($expectedModuleFile, $enabler->findModuleFile(new http($php, M::mock(OS::class))));
+    }
+
+    /**
+     * @return array<string, array{string, int, string, bool, string}> the output of php -m, the exit code and the output of PHP without doing anything, the skip check option, and the expected error (empty string if none)
+     */
+    public static function provideCheckReplacedCases()
+    {
+        $loaded = "[PHP Modules]\nCore\nhttp\n\n[Zend Modules]\n";
+        $notLoaded = "PHP Warning:  PHP Startup: Unable to load dynamic library 'http.so'\n" . self::MODULES_BEFORE;
+
+        return [
+            'loaded' => [$loaded, 0, '', false, ''],
+            'not loaded' => [$notLoaded, 0, '', false, 'The extension http does not load'],
+            'missing symbols' => [$loaded, 0, 'php: symbol lookup error: http.so: undefined symbol: foo', false, 'uses functions that are not available'],
+            'exit code' => [$loaded, 139, '', false, 'PHP exits with the code 139'],
+            'not loaded without check' => [$notLoaded, 0, '', true, ''],
+        ];
+    }
+
+    /**
+     * @dataProvider provideCheckReplacedCases
+     *
+     * @param string $modules
+     * @param int $rc
+     * @param string $output
+     * @param bool $skipCheck
+     * @param string $expectedError
+     *
+     * @return void
+     */
+    public function testCheckReplaced($modules, $rc, $output, $skipCheck, $expectedError)
+    {
+        $fs = self::createFilesystem();
+        $fs->shouldReceive('run')
+            ->with(self::isCommand(Command::create('/usr/local/bin/php', ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-m'])))
+            ->andReturn([0, $modules])
+        ;
+        $fs->shouldReceive('run')
+            ->with(self::isCommand(Command::create('/usr/local/bin/php', ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-r', 'return;'])->withEnvironment(['LD_BIND_NOW' => '1'])))
+            ->andReturn([$rc, $output])
+        ;
+        // The ini file must be left untouched
+        $fs->shouldNotReceive('writeFile');
+        $php = self::createPHPInfo();
+        $php->shouldReceive('addInstalledExtensions');
+        $enabler = new Enabler($php, $fs, new \IPE\Logger(), (new Options())->withSkipCheck($skipCheck));
+        if ($expectedError !== '') {
+            $this->expectException(Exception\IO::class);
+            $this->expectExceptionMessage($expectedError);
+        }
+        self::assertSame(['http'], $enabler->checkReplaced(new http($php, M::mock(OS::class))));
+    }
+
+    /**
      * @return void
      */
     public function testNoIniScanDir()

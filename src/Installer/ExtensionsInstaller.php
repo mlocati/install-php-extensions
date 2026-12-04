@@ -375,6 +375,29 @@ final class ExtensionsInstaller
             $compiledExtension = $this->compiler->compile($resolvedExtension);
             $method = InstalledExtension::METHOD_COMPILED;
         }
+        if ($resolvedExtension->getUpgradedFrom() !== '' && $knownExtension !== null) {
+            // The ini file may have been customized: it's left untouched
+            $loadedModules = $this->enabler->checkReplaced($knownExtension);
+            $newVersion = $this->php->getInstalledExtensionVersion($knownExtension);
+            if ($newVersion === $resolvedExtension->getUpgradedFrom()) {
+                $this->logger->warning("The module {$compiledExtension->getModuleName()} has been replaced, but PHP still reports the version {$newVersion}");
+            } else {
+                $this->logger->info("Replaced the version {$resolvedExtension->getUpgradedFrom()} of {$compiledExtension->getModuleName()}" . ($newVersion === '' ? '' : " with the version {$newVersion}"));
+            }
+            $iniFile = $this->enabler->findIniFile($knownExtension);
+            $installed = new InstalledExtension(
+                $resolvedExtension,
+                $method,
+                [$compiledExtension->getModulePath()],
+                $compiledExtension->isZendExtension(),
+                $iniFile === '' ? [] : [$iniFile => true],
+                $loadedModules,
+                $compiledExtension->getConfigureArguments(),
+                microtime(true) - $startedAt
+            );
+
+            return [$installed, ''];
+        }
         $this->logger->info("Enabling the module {$compiledExtension->getModuleName()}");
         $loadedModules = $this->enabler->enable($compiledExtension);
         $this->logger->info('Enabled: ' . implode(', ', $loadedModules));

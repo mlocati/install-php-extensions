@@ -55,6 +55,8 @@ final class PHPInfoTest extends TestCase
         self::assertSame($current, $instance);
         self::assertContains('IPE Test', $current->getInstalledExtensions());
         self::assertTrue($current->isExtensionInstalled($extension));
+        self::assertSame('', $current->getInstalledExtensionVersion($extension));
+        self::assertSame(PHP_VERSION, $current->getInstalledExtensionVersion(new FakeExtension($current, $os, ['IPE Missing', 'Core'])));
         self::assertGreaterThan(20000000, $current->getAPIVersion());
         $current->addInstalledExtensions(['Another One']);
         self::assertContains('Another One', $current->getInstalledExtensions());

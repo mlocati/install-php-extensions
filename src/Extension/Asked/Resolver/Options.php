@@ -72,6 +72,34 @@ class Options
     private $onUnsupportedExtensions = self::ONUNSUPPORTED_ABORT;
 
     /**
+     * @var bool
+     */
+    private $allowUpgrade = false;
+
+    /**
+     * Replace the installed extensions whose version doesn't satisfy the asked version requirements (the ini files that enable them are left untouched).
+     *
+     * @param bool $value
+     *
+     * @return static
+     */
+    public function withAllowUpgrade($value)
+    {
+        $result = clone $this;
+        $result->allowUpgrade = $value;
+
+        return $result;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isAllowUpgrade()
+    {
+        return $this->allowUpgrade;
+    }
+
+    /**
      * @param bool $value
      *
      * @throws \IPE\Exception\InvalidArgument

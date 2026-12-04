@@ -116,7 +116,7 @@ final class ResolverTest extends TestCase
      * @param list<string> $additionalInstalledNames
      * @param bool $threadSafe
      *
-     * @return \IPE\PHPInfo
+     * @return \IPE\PHPInfo&\Mockery\MockInterface
      */
     private static function createPHP($version, $extensionsInstalled = false, array $additionalInstalledNames = [], $threadSafe = false)
     {
@@ -747,6 +747,161 @@ final class ResolverTest extends TestCase
         $resolver = self::createResolver($php);
         self::assertSame([], $resolver->resolveAskedExtensions([new Asked\FromHandle('apcu', '')], $state));
         self::assertSame(['apcu: ' . Extension\Skipped::REASON_ALREADY_INSTALLED], self::describeSkipped($state));
+    }
+
+    /**
+     * @param string $phpVersion
+     * @param string $installedVersion the version reported by PHP for the installed extensions
+     * @param bool $allowUpgrade
+     * @param string $moduleFile empty string if the module files of the installed extensions can't be found
+     * @param \IPE\SystemPackager\Package|null $owningPackage the system package that installed the module files
+     * @param list<\IPE\Extension> $additionalExtensions
+     *
+     * @return array{\IPE\Extension\Asked\Resolver, \IPE\Installer\State}
+     */
+    private static function createResolverWithInstalled($phpVersion, $installedVersion, $allowUpgrade, $moduleFile = '/ext/module.so', $owningPackage = null, array $additionalExtensions = [])
+    {
+        $php = self::createPHP($phpVersion, true);
+        $php->shouldReceive('getInstalledExtensionVersion')->andReturn($installedVersion);
+        $enabler = M::mock(Enabler::class);
+        $enabler->shouldReceive('findModuleFile')->andReturn($moduleFile);
+        // The fake packager says that this package owns every file
+        $phpSystemPackage = self::createPHPSystemPackage($owningPackage);
+        $options = (new Options())->withAllowUpgrade($allowUpgrade)->withSystemPackages(Options::SYSTEMPACKAGES_NEVER);
+
+        return [self::createResolver($php, $options, $additionalExtensions, null, $enabler, $phpSystemPackage), new State($php, self::$fs)];
+    }
+
+    /**
+     * @return array<string, array{string, string, bool, string}> the installed version, the version requirements, the value of the allow upgrade option, and the reason why the extension is skipped
+     */
+    public static function provideKeptInstalledVersionCases()
+    {
+        return [
+            'satisfied' => ['5.1.24', '^5', true, Extension\Skipped::REASON_ALREADY_INSTALLED],
+            'exact' => ['5.1.24', '5.1.24', true, Extension\Skipped::REASON_ALREADY_INSTALLED],
+            'only stability' => ['4.0.11', '@beta', true, Extension\Skipped::REASON_ALREADY_INSTALLED],
+            'unknown version' => ['', '^5', true, Extension\Skipped::REASON_ALREADY_INSTALLED],
+            'unparsable version' => ['latest', '^5', true, Extension\Skipped::REASON_ALREADY_INSTALLED],
+            'upgrade not allowed' => ['4.0.11', '^5', false, Extension\Skipped::REASON_INSTALLED_VERSION_MISMATCH],
+        ];
+    }
+
+    /**
+     * @dataProvider provideKeptInstalledVersionCases
+     *
+     * @param string $installedVersion
+     * @param string $versionRequirements
+     * @param bool $allowUpgrade
+     * @param string $expectedReason
+     *
+     * @return void
+     */
+    public function testKeptInstalledVersion($installedVersion, $versionRequirements, $allowUpgrade, $expectedReason)
+    {
+        list($resolver, $state) = self::createResolverWithInstalled('8.3.0', $installedVersion, $allowUpgrade);
+        self::assertSame([], $resolver->resolveAskedExtensions([new Asked\FromHandle('apcu', $versionRequirements)], $state));
+        self::assertSame(["apcu: {$expectedReason}"], self::describeSkipped($state));
+    }
+
+    /**
+     * @return array<string, array{string, string, string}> the installed version, the version requirements, and the version that replaces the installed one
+     */
+    public static function provideUpgradeCases()
+    {
+        return [
+            'newer' => ['4.0.11', '^5', '5.1.24'],
+            'older' => ['5.1.24', '5.1.0', '5.1.0'],
+        ];
+    }
+
+    /**
+     * @dataProvider provideUpgradeCases
+     *
+     * @param string $installedVersion
+     * @param string $versionRequirements
+     * @param string $expectedVersion
+     *
+     * @return void
+     */
+    public function testUpgrade($installedVersion, $versionRequirements, $expectedVersion)
+    {
+        list($resolver, $state) = self::createResolverWithInstalled('8.3.0', $installedVersion, true);
+        $resolved = self::resolveOne($resolver, new Asked\FromHandle('apcu', $versionRequirements), $state);
+        self::assertSame(Resolved::ORIGIN_COMPOSER, $resolved->getOrigin());
+        self::assertSame($expectedVersion, $resolved->getVersion());
+        self::assertSame($installedVersion, $resolved->getUpgradedFrom());
+        self::assertSame([], $state->getSkippedExtensions());
+    }
+
+    /**
+     * @return void
+     */
+    public function testNotInstalledExtensionIsNotAnUpgrade()
+    {
+        $php = self::createPHP('8.3.0');
+        $resolved = self::resolveOne(self::createResolver($php, (new Options())->withAllowUpgrade(true)), new Asked\FromHandle('apcu', '^5'), new State($php, self::$fs));
+        self::assertSame('', $resolved->getUpgradedFrom());
+    }
+
+    /**
+     * @return void
+     */
+    public function testUpgradeWithoutModuleFile()
+    {
+        list($resolver, $state) = self::createResolverWithInstalled('8.3.0', '4.0.11', true, '');
+        self::assertSame([], $resolver->resolveAskedExtensions([new Asked\FromHandle('apcu', '^5')], $state));
+        self::assertSame(['apcu: ' . Extension\Skipped::REASON_INSTALLED_VERSION_MISMATCH], self::describeSkipped($state));
+        self::assertStringContainsString("its module file can't be found", $state->getSkippedExtensions()[0]->getMessage());
+    }
+
+    /**
+     * @return void
+     */
+    public function testUpgradeOfExtensionInstalledBySystemPackage()
+    {
+        list($resolver, $state) = self::createResolverWithInstalled('8.3.0', '4.0.11', true, '/ext/apcu.so', new SystemPackager\Package('php8.3-apcu', '4.0.11-1', 'php-apcu'));
+        self::assertSame([], $resolver->resolveAskedExtensions([new Asked\FromHandle('apcu', '^5')], $state));
+        self::assertSame(['apcu: ' . Extension\Skipped::REASON_INSTALLED_VERSION_MISMATCH], self::describeSkipped($state));
+        self::assertStringContainsString('the system package php8.3-apcu', $state->getSkippedExtensions()[0]->getMessage());
+    }
+
+    /**
+     * @return void
+     */
+    public function testUpgradeOfBundledExtension()
+    {
+        list($resolver, $state) = self::createResolverWithInstalled('7.1.33', '7.1.33', true);
+        self::assertSame([], $resolver->resolveAskedExtensions([new Asked\FromHandle('mcrypt', '^8')], $state));
+        self::assertSame(['mcrypt: ' . Extension\Skipped::REASON_INSTALLED_VERSION_MISMATCH], self::describeSkipped($state));
+        self::assertStringContainsString("it's part of PHP 7.1.33", $state->getSkippedExtensions()[0]->getMessage());
+    }
+
+    /**
+     * The installers of the vendors write their own ini files.
+     *
+     * @return void
+     */
+    public function testUpgradeOfExtensionWithBinaryInstaller()
+    {
+        $php = self::createPHP('8.3.0');
+        list($resolver, $state) = self::createResolverWithInstalled('8.3.0', '1.0.0', true, '/ext/fakeinstaller.so', null, [new FakeBinaryInstallerExtension($php, self::createOS(), true)]);
+        self::assertSame([], $resolver->resolveAskedExtensions([new Asked\FromHandle('fakeinstaller', '^2')], $state));
+        self::assertSame(['fakeinstaller: ' . Extension\Skipped::REASON_INSTALLED_VERSION_MISMATCH], self::describeSkipped($state));
+    }
+
+    /**
+     * The vendors of the binaries don't tell which version they provide.
+     *
+     * @return void
+     */
+    public function testUpgradeToUnknownVersion()
+    {
+        $php = self::createPHP('8.3.0');
+        list($resolver, $state) = self::createResolverWithInstalled('8.3.0', '1.0.0', true, '/ext/fakebinary.so', null, [new FakeBinaryExtension($php, self::createOS(), self::createDownloader(), 'package.xml')]);
+        self::assertSame([], $resolver->resolveAskedExtensions([new Asked\FromHandle('fakebinary', '^2')], $state));
+        self::assertSame(['fakebinary: ' . Extension\Skipped::REASON_INSTALLED_VERSION_MISMATCH], self::describeSkipped($state));
+        self::assertStringContainsString('the version that would be installed is unknown', $state->getSkippedExtensions()[0]->getMessage());
     }
 
     /**

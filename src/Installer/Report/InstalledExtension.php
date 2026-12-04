@@ -254,6 +254,7 @@ final class InstalledExtension implements \JsonSerializable
         return [
             'name' => $this->resolved->getName(),
             'version' => $this->resolved->getVersion(),
+            'upgradedFrom' => $this->resolved->getUpgradedFrom(),
             'origin' => $this->resolved->getOrigin(),
             'asked' => $this->resolved->isAsked(),
             'requiredBy' => $this->resolved->getRequiredBy(),

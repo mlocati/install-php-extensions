@@ -163,6 +163,19 @@ Please remark that:
 - exact versions are installed whatever their stability, and without checking if they are compatible with your PHP
 - for the extensions bundled with PHP, the version is the one of PHP: if it doesn't satisfy the requirements, IPE looks for the extension in the other sources
 
+### Extensions that are already installed
+
+By default IPE skips the extensions that are already installed, even if their version doesn't satisfy the version requirements (it just warns about it).
+
+With the `--allow-upgrade` option, IPE replaces the installed extensions whose version doesn't satisfy the version requirements: for example, if solr 2.9.3 is installed, `install-php-extensions --allow-upgrade 'solr:^2.10'` installs the most recent 2.x version of solr.
+Please remark that:
+
+- the ini files that load the extensions are left untouched, so the settings you added to them are preserved;
+- the extensions asked without version requirements are never replaced;
+- the installed version is replaced also when the version requirements ask for an older one;
+- IPE doesn't replace the extensions that are part of PHP, the ones installed by the system packager (APT, APK, DNF or Homebrew), and the ones whose installed version (or whose version to be installed) can't be detected;
+- the processes that already loaded the extension (like php-fpm or the web server) must be restarted.
+
 ## Supported PHP extensions
 
 The extensions marked with &#x24D8; have some [notes](#extension-notes).

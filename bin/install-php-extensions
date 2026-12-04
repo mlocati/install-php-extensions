@@ -276,6 +276,7 @@ try {
             return $resolverOptions
                 ->withIgnoreUnknownExtensions($options->getFlag('ignore-unknown-extensions'))
                 ->withOnUnsupportedExtensions($options->getString('unsupported-extensions'))
+                ->withAllowUpgrade($options->getFlag('allow-upgrade'))
                 ->withSystemPackages($options->getString('system-packages'))
             ;
         }
@@ -329,6 +330,14 @@ try {
             $resolvedExtensions = $app->make(Extension\Asked\Resolver::class)->resolveAskedExtensions($askedExtensions, $state);
             foreach ($resolvedExtensions as $resolvedExtension) {
                 $logger->info("Resolved extension: {$resolvedExtension}");
+            }
+            if (!$options->getFlag('allow-upgrade')) {
+                foreach ($state->getSkippedExtensions() as $skippedExtension) {
+                    if ($skippedExtension->getReason() === Extension\Skipped::REASON_INSTALLED_VERSION_MISMATCH) {
+                        $logger->notice("Use the --allow-upgrade option to replace the installed extensions that don't satisfy the version requirements");
+                        break;
+                    }
+                }
             }
             if ($os instanceof OS\Windows) {
                 $logger->warning('Installing extensions on Windows is not implemented yet');

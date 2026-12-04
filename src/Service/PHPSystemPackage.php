@@ -49,6 +49,18 @@ final class PHPSystemPackage
     }
 
     /**
+     * @param non-empty-string $path the absolute path of a file
+     *
+     * @throws \IPE\Exception\IO
+     *
+     * @return \IPE\SystemPackager\Package|null NULL if the file doesn't belong to any installed system package
+     */
+    public function getPackageOwningFile($path)
+    {
+        return $this->packager === null ? null : $this->packager->getInstalledPackageOwningFile($path);
+    }
+
+    /**
      * Get the package that provides phpize and php-config, pinned to the version of PHP: otherwise the packager may upgrade PHP.
      *
      * @throws \IPE\Exception\IO

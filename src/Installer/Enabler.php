@@ -35,6 +35,13 @@ class Enabler
     const RX_INACTIVE_LINE = '/^([ \t]*);[ \t]*((?:zend_)?extension[ \t]*=[ \t]*\S)/m';
 
     /**
+     * The modules of the extension= and zend_extension= lines (commented out or not).
+     *
+     * @var non-empty-string
+     */
+    const RX_MODULE = '/^[ \t]*;?[ \t]*(?:zend_)?extension[ \t]*=[ \t]*"?([^"\s;]+)/m';
+
+    /**
      * The names of the ini files used by docker-php-ext-enable (xx-php-ext-<name> for the extensions loaded after the others).
      *
      * @var non-empty-string
@@ -205,7 +212,7 @@ class Enabler
                     continue;
                 }
                 $iniFile = "{$iniScanDir}/{$name}";
-                if (!preg_match_all('/^[ \t]*;?[ \t]*(?:zend_)?extension[ \t]*=[ \t]*"?([^"\s;]+)/m', $this->fs->readFile($iniFile), $match)) {
+                if (!preg_match_all(self::RX_MODULE, $this->fs->readFile($iniFile), $match)) {
                     continue;
                 }
                 foreach ($match[1] as $module) {
@@ -217,6 +224,62 @@ class Enabler
         }
 
         return '';
+    }
+
+    /**
+     * Find the module file of an installed extension.
+     *
+     * @throws \IPE\Exception\IO
+     *
+     * @return string empty string if not found (for example, if the extension is compiled into PHP)
+     */
+    public function findModuleFile(Extension $extension)
+    {
+        $names = array_merge([$extension::getHandle()], $extension::getInstalledNames());
+        $candidates = [];
+        $iniFile = $this->findIniFile($extension);
+        $match = null;
+        if ($iniFile !== '' && preg_match_all(self::RX_MODULE, $this->fs->readFile($iniFile), $match)) {
+            foreach ($match[1] as $module) {
+                if (in_array(strtolower(basename($module, '.so')), array_map('strtolower', $names), true)) {
+                    $candidates[] = $module;
+                }
+            }
+        }
+        foreach (array_merge($candidates, $names) as $candidate) {
+            $path = $candidate[0] === '/' ? $candidate : "{$this->php->getExtensionDir()}/{$candidate}";
+            foreach ([$path, "{$path}.so"] as $file) {
+                if ($this->fs->isFile($file)) {
+                    return $file;
+                }
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Check that PHP still loads an extension whose module file has been replaced (the ini file that enables it is left untouched).
+     *
+     * @throws \IPE\Exception\IO
+     *
+     * @return non-empty-list<non-empty-string> the names of the modules provided by the extension, as seen by PHP
+     */
+    public function checkReplaced(Extension $extension)
+    {
+        $names = $this->checkEnabled($extension);
+        if ($this->options->shouldSkipCheck()) {
+            return $names;
+        }
+        list($rc, $output) = $this->runEmptyScript();
+        if (strpos($output, 'undefined symbol') !== false) {
+            throw new Exception\IO('The new module of the extension ' . $extension::getHandle() . " uses functions that are not available, so PHP would crash when calling them:\n{$output}");
+        }
+        if ($rc !== 0) {
+            throw new Exception\IO('The new module of the extension ' . $extension::getHandle() . " loads, but PHP exits with the code {$rc}" . ($output === '' ? '' : ":\n{$output}"));
+        }
+
+        return $names;
     }
 
     /**

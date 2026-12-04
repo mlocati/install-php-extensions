@@ -516,6 +516,27 @@ class PHPInfo
     }
 
     /**
+     * Get the version of an installed extension, as reported by PHP.
+     *
+     * @throws \IPE\Exception\IO
+     *
+     * @return string empty string if the extension is not loaded, or if it doesn't report its version
+     */
+    public function getInstalledExtensionVersion(Extension $extension)
+    {
+        $fs = $this->os->getFilesystem();
+        $names = implode(', ', array_map(static function ($name) { return var_export($name, true); }, $extension::getInstalledNames()));
+        // Ask a new PHP process: the module may have been replaced since this one started.
+        // No exclamation marks in the code: on Windows escapeshellarg() replaces them with spaces.
+        list($rc, $output) = $fs->run(Filesystem\Command::create(
+            $this->phpBin,
+            array_merge(self::getSafeRunArguments($fs), ['-r', "foreach ([{$names}] as \$name) { \$version = (string) phpversion(\$name); if (strlen(\$version) > 0) { echo \$version; break; } }"])
+        )->withOutput(Filesystem\Command::OUTPUT_CAPTURE_STDOUT));
+
+        return $rc === 0 ? trim($output) : '';
+    }
+
+    /**
      * @return $this
      */
     public function markExtensionAsInstalled(Extension $extension)

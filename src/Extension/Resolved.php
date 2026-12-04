@@ -114,6 +114,11 @@ final class Resolved
     private $requiredBy = [];
 
     /**
+     * @var string
+     */
+    private $upgradedFrom = '';
+
+    /**
      * @param \IPE\Extension|null $knownExtension
      * @param non-empty-string $path the directory containing the extension source code (the ini file for ORIGIN_DISABLED, the argument that installs the package for ORIGIN_SYSTEM_PACKAGE)
      * @param string $version the extension version (empty string if unknown)
@@ -206,6 +211,31 @@ final class Resolved
         $result->requiredBy = $requiredBy;
 
         return $result;
+    }
+
+    /**
+     * Create a copy of this instance, saying that it replaces an installed version of the extension.
+     *
+     * @param non-empty-string $version the installed version
+     *
+     * @return self
+     */
+    public function withUpgradedFrom($version)
+    {
+        $result = clone $this;
+        $result->upgradedFrom = $version;
+
+        return $result;
+    }
+
+    /**
+     * Get the installed version that this extension replaces (the ini file that enables it is left untouched).
+     *
+     * @return string empty string if the extension is not installed yet
+     */
+    public function getUpgradedFrom()
+    {
+        return $this->upgradedFrom;
     }
 
     /**

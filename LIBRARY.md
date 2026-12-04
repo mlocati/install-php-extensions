@@ -63,6 +63,8 @@ $ipe->extend(
             ->withOnUnsupportedExtensions(\IPE\Extension\Asked\Resolver\Options::ONUNSUPPORTED_SKIP)
             // When PHP has been installed by the system packager, never install the extensions from its packages
             ->withSystemPackages(\IPE\Extension\Asked\Resolver\Options::SYSTEMPACKAGES_NEVER)
+            // Replace the installed extensions whose version doesn't satisfy the asked version requirements (their ini files are left untouched)
+            ->withAllowUpgrade(true)
         ;
     }
 );
@@ -156,8 +158,8 @@ In this case, the names of the ini files can't be changed.
 
 `installAsked()` and `install()` return an `\IPE\Installer\Report` with:
 
-- the installed extensions (how they have been installed, their module and ini files, ...);
-- the extensions skipped while resolving the asked ones (for example, because they are already installed);
+- the installed extensions (how they have been installed, their module and ini files, the installed version they replaced, ...);
+- the extensions skipped while resolving the asked ones (for example, because they are already installed, or because their installed version doesn't satisfy the version requirements);
 - the system libraries that IPE compiled from their source code;
 - the system packages that have been installed (the ones kept after the installation and the ones already removed) and the ones that were already installed.
 

@@ -61,6 +61,7 @@ final class ReportTest extends TestCase
                     [
                         'name' => 'foo',
                         'version' => '1.2.3',
+                        'upgradedFrom' => '',
                         'origin' => Resolved::ORIGIN_PECL,
                         'asked' => false,
                         'requiredBy' => ['bar'],

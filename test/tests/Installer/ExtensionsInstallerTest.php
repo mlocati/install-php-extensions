@@ -496,6 +496,56 @@ final class ExtensionsInstallerTest extends TestCase
     /**
      * @return void
      */
+    public function testUpgradeKeepsTheIniFile()
+    {
+        $iniFile = '/ini/custom.ini';
+        $iniContent = "extension=fakebinary.so\nfakebinary.setting=custom\n";
+        $this->writtenFiles[$iniFile] = $iniContent;
+        $fs = $this->createFilesystem();
+        $fs->shouldReceive('isFile')->andReturn(true);
+        $fs->shouldReceive('isDirectory')->andReturn(true);
+        $fs->shouldReceive('listDirectoryContents')->with('/ini')->andReturn(['custom.ini']);
+        $fs->shouldReceive('listDirectoryContents')->andReturn([]);
+        $fs->shouldReceive('run')->andReturn([0, "[PHP Modules]\nCore\nfakebinary\n"]);
+        $installer = $this->createInstaller($fs);
+        $this->php->shouldReceive('getInstalledExtensionVersion')->andReturn('2.0.0');
+        $resolved = $this->createResolvedBinaryExtension($fs)->withUpgradedFrom('1.0.0');
+        // Even when the installed extensions must be disabled
+        $report = $installer->install([$resolved], new State($this->php, $fs), false);
+        self::assertSame([$iniFile => $iniContent], $this->writtenFiles);
+        $installed = $report->getExtensions()[0];
+        self::assertSame(InstalledExtension::METHOD_BINARY, $installed->getMethod());
+        self::assertSame(['/ext/fakebinary.so'], $installed->getModuleFiles());
+        self::assertSame([$iniFile => true], $installed->getIniFiles());
+        self::assertSame(['fakebinary'], $installed->getLoadedModules());
+        self::assertSame('', $installed->getEnableScript());
+        self::assertSame('1.0.0', $installed->jsonSerialize()['upgradedFrom']);
+    }
+
+    /**
+     * @return void
+     */
+    public function testUpgradeThatDoesNotLoad()
+    {
+        $this->writtenFiles['/ini/custom.ini'] = "extension=fakebinary.so\n";
+        $fs = $this->createFilesystem();
+        $fs->shouldReceive('isFile')->andReturn(true);
+        $fs->shouldReceive('run')->andReturn([0, "PHP Warning:  PHP Startup: Unable to load dynamic library 'fakebinary.so'\n[PHP Modules]\nCore\n"]);
+        $installer = $this->createInstaller($fs);
+        $resolved = $this->createResolvedBinaryExtension($fs)->withUpgradedFrom('1.0.0');
+        try {
+            $installer->install([$resolved], new State($this->php, $fs));
+            self::fail('Expected exception not thrown');
+        } catch (Exception\IO $x) {
+            self::assertStringContainsString('The extension fakebinary does not load', $x->getMessage());
+            self::assertStringContainsString('Unable to load dynamic library', $x->getMessage());
+        }
+        self::assertSame(['/ini/custom.ini' => "extension=fakebinary.so\n"], $this->writtenFiles);
+    }
+
+    /**
+     * @return void
+     */
     public function testInstallAsked()
     {
         $fs = $this->createFilesystem();

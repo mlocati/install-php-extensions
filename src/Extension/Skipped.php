@@ -14,6 +14,14 @@ final class Skipped implements \JsonSerializable
     const REASON_ALREADY_INSTALLED = 'already-installed';
 
     /**
+     * Already installed, but its version doesn't satisfy the version requirements.
+     *
+     * @public
+     * @var string
+     */
+    const REASON_INSTALLED_VERSION_MISMATCH = 'installed-version-mismatch';
+
+    /**
      * @public
      * @var string
      */

@@ -888,14 +888,188 @@ abstract class Resolver
      */
     protected function resolveKnownExtension(Extension $extension, $versionRequirements, array $userOptions, State $state, array $origins)
     {
+        if (!$this->php->isExtensionInstalled($extension)) {
+            $disabled = $this->resolveDisabled($extension);
+
+            return $disabled === null ? $this->resolveKnownExtensionFromOrigins($extension, $versionRequirements, $userOptions, $state, $origins) : $disabled;
+        }
         $handle = $extension::getHandle();
-        if ($this->isAlreadyInstalled($extension, $state)) {
+        $installedVersion = $this->getReplaceableVersion($extension, $versionRequirements, $state);
+        if ($installedVersion === '') {
             return null;
         }
-        $disabled = $this->resolveDisabled($extension);
-        if ($disabled !== null) {
-            return $disabled;
+        $mismatch = self::describeVersionMismatch($handle, $installedVersion, $versionRequirements);
+        $origins = self::getReplacementOrigins($extension, $origins);
+        if ($origins === []) {
+            $this->skip($handle, Extension\Skipped::REASON_INSTALLED_VERSION_MISMATCH, "{$mismatch}: it can't be replaced - skipping", $state);
+
+            return null;
         }
+        $resolved = $this->resolveKnownExtensionFromOrigins($extension, $versionRequirements, $userOptions, $state, $origins);
+        if ($resolved === null) {
+            return null;
+        }
+        if (!Selector::isExactVersion($resolved->getVersion())) {
+            $this->skip($handle, Extension\Skipped::REASON_INSTALLED_VERSION_MISMATCH, "{$mismatch}: it won't be replaced because the version that would be installed is unknown - skipping", $state);
+
+            return null;
+        }
+        if ($resolved->getVersion() === $installedVersion) {
+            $this->skip($handle, Extension\Skipped::REASON_ALREADY_INSTALLED, "The extension {$handle} {$installedVersion} is already installed - skipping", $state);
+
+            return null;
+        }
+        $this->logger->notice("The extension {$handle} {$installedVersion} is already installed: it will be replaced by version {$resolved->getVersion()}");
+
+        return $resolved->withUpgradedFrom($installedVersion);
+    }
+
+    /**
+     * Get the sources that can replace the module of an installed extension without touching its ini file.
+     *
+     * @param non-empty-list<non-empty-string> $origins
+     *
+     * @return list<non-empty-string>
+     */
+    private static function getReplacementOrigins(Extension $extension, array $origins)
+    {
+        $result = [];
+        foreach ($origins as $origin) {
+            switch ($origin) {
+                case Resolved::ORIGIN_COMPOSER:
+                    $usable = $extension instanceof Extension\AvailableAsComposerPackage;
+                    break;
+                case Resolved::ORIGIN_PECL:
+                    $usable = $extension instanceof Extension\AvailableOnPECL;
+                    break;
+                case Resolved::ORIGIN_BINARY:
+                    // The installers of the vendors write their own ini files
+                    $usable = $extension instanceof Extension\AvailableAsBinary && !$extension instanceof Extension\ProvidesBinaryInstaller;
+                    break;
+                case Resolved::ORIGIN_VENDOR_ARCHIVE:
+                    $usable = $extension instanceof Extension\CompiledFromVendorArchive;
+                    break;
+                default:
+                    $usable = false;
+                    break;
+            }
+            if ($usable) {
+                $result[] = $origin;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Get the version of an installed extension, if it must be replaced because it doesn't satisfy the version requirements.
+     *
+     * @param string $versionRequirements
+     *
+     * @throws \IPE\Exception\IO
+     *
+     * @return string empty string if the installed extension must be kept (it's been added to the skipped extensions)
+     */
+    private function getReplaceableVersion(Extension $extension, $versionRequirements, State $state)
+    {
+        $handle = $extension::getHandle();
+        $constraint = '';
+        try {
+            list($constraint) = Selector::parseRequirements($versionRequirements);
+        } catch (Exception\InvalidArgument $_) {
+        }
+        if ($constraint === '*') {
+            $this->skip($handle, Extension\Skipped::REASON_ALREADY_INSTALLED, "The extension {$handle} is already installed - skipping", $state);
+
+            return '';
+        }
+        $installedVersion = $this->php->getInstalledExtensionVersion($extension);
+        $satisfied = null;
+        if ($constraint !== '' && $installedVersion !== '') {
+            try {
+                $satisfied = Semver::satisfies($installedVersion, $constraint);
+            } catch (\UnexpectedValueException $_) {
+            }
+        }
+        if ($satisfied === null) {
+            $this->skip($handle, Extension\Skipped::REASON_ALREADY_INSTALLED, "The extension {$handle} is already installed, but its version can't be checked against the version requirements ({$versionRequirements}) - skipping", $state);
+
+            return '';
+        }
+        if ($satisfied) {
+            $this->skip($handle, Extension\Skipped::REASON_ALREADY_INSTALLED, "The extension {$handle} {$installedVersion} is already installed - skipping", $state);
+
+            return '';
+        }
+        $mismatch = self::describeVersionMismatch($handle, $installedVersion, $versionRequirements);
+        if (!$this->options->isAllowUpgrade()) {
+            $this->skip($handle, Extension\Skipped::REASON_INSTALLED_VERSION_MISMATCH, "{$mismatch} - skipping", $state);
+
+            return '';
+        }
+        $whyNot = $this->explainNotReplaceable($extension);
+        if ($whyNot !== '') {
+            $this->skip($handle, Extension\Skipped::REASON_INSTALLED_VERSION_MISMATCH, "{$mismatch}: it can't be replaced because {$whyNot} - skipping", $state);
+
+            return '';
+        }
+
+        return $installedVersion;
+    }
+
+    /**
+     * @param non-empty-string $handle
+     * @param non-empty-string $installedVersion
+     * @param string $versionRequirements
+     *
+     * @return non-empty-string
+     */
+    private static function describeVersionMismatch($handle, $installedVersion, $versionRequirements)
+    {
+        return "The extension {$handle} {$installedVersion} is already installed, but it doesn't satisfy the version requirements ({$versionRequirements})";
+    }
+
+    /**
+     * @throws \IPE\Exception\IO
+     *
+     * @return string empty string if the module of the installed extension can be replaced
+     */
+    private function explainNotReplaceable(Extension $extension)
+    {
+        if ($extension instanceof Extension\BundledInPHPSource && $this->bundledSource->isAvailable($extension, $this->php)) {
+            return "it's part of PHP {$this->php->getVersion()}";
+        }
+        $moduleFile = $this->enabler->findModuleFile($extension);
+        if ($moduleFile === '') {
+            return "its module file can't be found (it may be compiled into PHP)";
+        }
+        $package = $this->phpSystemPackage->getPackageOwningFile($moduleFile);
+        if ($package !== null) {
+            return "it has been installed by the system package {$package->getName()}";
+        }
+
+        return '';
+    }
+
+    /**
+     * Pick the source and the version of a known extension that's not installed (or that must be replaced), and fetch its source code.
+     *
+     * @param string $versionRequirements
+     * @param array<string, string|true> $userOptions
+     * @param non-empty-list<non-empty-string> $origins the sources to be tried, in order of preference
+     *
+     * @throws \IPE\Exception\UnsupportedExtension
+     * @throws \IPE\Exception\InvalidOptionValues
+     * @throws \IPE\Exception\IO
+     * @throws \IPE\Exception\UnsupportedOS
+     * @throws \IPE\Exception\UnsupportedArchiveFormat
+     * @throws \IPE\Exception\SystemPackager
+     *
+     * @return \IPE\Extension\Resolved|null
+     */
+    private function resolveKnownExtensionFromOrigins(Extension $extension, $versionRequirements, array $userOptions, State $state, array $origins)
+    {
+        $handle = $extension::getHandle();
         $notes = [];
         // The packages are built for the system: what IPE knows about compiling the extensions doesn't apply to them
         if (in_array(Resolved::ORIGIN_SYSTEM_PACKAGE, $origins, true)) {
