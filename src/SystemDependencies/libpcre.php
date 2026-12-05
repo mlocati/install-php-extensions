@@ -34,7 +34,7 @@ final class libpcre extends SystemDependency
     {
         if ($this->os instanceof OS\Posix\AlpineLike) {
             return new Packages(
-                ['pcre'],
+                [],
                 ['pcre-dev']
             );
         }
