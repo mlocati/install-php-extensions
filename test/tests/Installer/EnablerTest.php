@@ -76,11 +76,11 @@ final class EnablerTest extends TestCase
     private static function expectModuleListings($fs, $modulesAfter, $outputBefore = '', $outputAfter = '', $rcAfter = 0)
     {
         $fs->shouldReceive('run')
-            ->with(self::isCommand(Command::create('/usr/local/bin/php', ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-m'])))
+            ->with(self::isCommand(Command::create('/usr/local/bin/php', ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-d', 'newrelic.daemon.dont_launch=3', '-m'])))
             ->andReturn([0, self::MODULES_BEFORE], [0, $modulesAfter])
         ;
         $fs->shouldReceive('run')
-            ->with(self::isCommand(Command::create('/usr/local/bin/php', ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-r', 'return;'])->withEnvironment(['LD_BIND_NOW' => '1'])))
+            ->with(self::isCommand(Command::create('/usr/local/bin/php', ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-d', 'newrelic.daemon.dont_launch=3', '-r', 'return;'])->withEnvironment(['LD_BIND_NOW' => '1'])))
             ->andReturn([0, $outputBefore], [$rcAfter, $outputAfter])
         ;
     }
@@ -315,7 +315,7 @@ final class EnablerTest extends TestCase
     public function testTimezoneOnPHP5()
     {
         $fs = self::createFilesystem();
-        $options = ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-d', 'date.timezone=UTC'];
+        $options = ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-d', 'newrelic.daemon.dont_launch=3', '-d', 'date.timezone=UTC'];
         $fs->shouldReceive('run')->with(self::isCommand(Command::create('/usr/local/bin/php', array_merge($options, ['-m']))))->andReturn([0, self::MODULES_BEFORE], [0, "[PHP Modules]\nCore\njson\nseaslog\n\n[Zend Modules]\n"]);
         $fs->shouldReceive('run')->with(self::isCommand(Command::create('/usr/local/bin/php', array_merge($options, ['-r', 'return;']))->withEnvironment(['LD_BIND_NOW' => '1'])))->andReturn([0, ''], [0, '']);
         $fs->shouldReceive('writeFile');
@@ -360,11 +360,11 @@ final class EnablerTest extends TestCase
         $fs = self::createFilesystem();
         $modulesAfter = "[PHP Modules]\napcu\nCore\njson\n\n[Zend Modules]\n";
         $fs->shouldReceive('run')
-            ->with(self::isCommand(Command::create('/usr/local/bin/php', ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-m'])))
+            ->with(self::isCommand(Command::create('/usr/local/bin/php', ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-d', 'newrelic.daemon.dont_launch=3', '-m'])))
             ->andReturn([0, self::MODULES_BEFORE], [0, $modulesAfter], [0, $modulesAfter], [0, "PHP Warning:  PHP Startup: Unable to load dynamic library 'apcu.so' (tried: ...)\n" . self::MODULES_BEFORE])
         ;
         $fs->shouldReceive('run')
-            ->with(self::isCommand(Command::create('/usr/local/bin/php', ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-r', 'return;'])->withEnvironment(['LD_BIND_NOW' => '1'])))
+            ->with(self::isCommand(Command::create('/usr/local/bin/php', ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-d', 'newrelic.daemon.dont_launch=3', '-r', 'return;'])->withEnvironment(['LD_BIND_NOW' => '1'])))
             ->andReturn([0, ''])
         ;
         $fs->shouldReceive('writeFile');
@@ -716,11 +716,11 @@ final class EnablerTest extends TestCase
     {
         $fs = self::createFilesystem();
         $fs->shouldReceive('run')
-            ->with(self::isCommand(Command::create('/usr/local/bin/php', ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-m'])))
+            ->with(self::isCommand(Command::create('/usr/local/bin/php', ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-d', 'newrelic.daemon.dont_launch=3', '-m'])))
             ->andReturn([0, $modules])
         ;
         $fs->shouldReceive('run')
-            ->with(self::isCommand(Command::create('/usr/local/bin/php', ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-r', 'return;'])->withEnvironment(['LD_BIND_NOW' => '1'])))
+            ->with(self::isCommand(Command::create('/usr/local/bin/php', ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-d', 'newrelic.daemon.dont_launch=3', '-r', 'return;'])->withEnvironment(['LD_BIND_NOW' => '1'])))
             ->andReturn([$rc, $output])
         ;
         // The ini file must be left untouched

@@ -652,7 +652,8 @@ class Enabler
      */
     private function runPHP(array $arguments, array $environment = [])
     {
-        $options = ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1'];
+        // Unknown settings are ignored when the module is not loaded
+        $options = ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-d', \IPE\Extensions\newrelic::NO_DAEMON_LAUNCH];
         if ($this->php->getMajorMinorVersion() < 700) {
             // PHP 5 warns about the missing timezone when a module (for example seaslog) uses the date functions at startup
             $options = array_merge($options, ['-d', 'date.timezone=UTC']);
