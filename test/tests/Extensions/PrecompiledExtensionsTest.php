@@ -640,6 +640,21 @@ final class PrecompiledExtensionsTest extends TestCase
     }
 
     /**
+     * @return void
+     */
+    public function testDDTraceSystemDependencies()
+    {
+        $php = M::mock(PHPInfo::class);
+        $registry = M::mock(Registry::class);
+        $ddtrace = new Extensions\ddtrace($php, self::createOS(OS\Debian::class, 12), M::mock(Downloader::class), new PHPScript($php, $registry));
+        foreach ([new Values(), new Values([], [Extensions\ddtrace::OPTION_APPSEC => true, Extensions\ddtrace::OPTION_PROFILING => true])] as $options) {
+            $handles = $ddtrace->getRequiredSystemDependencies('', $options);
+            self::assertContains(\IPE\SystemDependencies\libgcc::HANDLE, $handles);
+            self::assertNotContains(\IPE\SystemDependencies\libstdcxx::HANDLE, $handles);
+        }
+    }
+
+    /**
      * @return array<array{string, int, bool}> the pdo_snowflake version, the PHP version, and whether the build script needs PLATFORM
      */
     public static function providePdoSnowflakePlatforms()

@@ -141,7 +141,7 @@ final class ddtrace extends Extension implements
             SystemDependencies\findutils::HANDLE,
             SystemDependencies\gzip::HANDLE,
             SystemDependencies\libcurl::HANDLE,
-            SystemDependencies\libstdcxx::HANDLE,
+            SystemDependencies\libgcc::HANDLE,
             SystemDependencies\tar::HANDLE,
         ];
     }
