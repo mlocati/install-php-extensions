@@ -4,8 +4,10 @@ namespace IPE\Test\Extensions;
 
 use IPE\Extension\Resolved;
 use IPE\Extensions\mongodb;
+use IPE\Option\Values;
 use IPE\OS;
 use IPE\PHPInfo;
+use IPE\SystemDependencies\libicu;
 use IPE\Test\Support\TestCase;
 use Mockery as M;
 
@@ -63,5 +65,18 @@ final class MongodbTest extends TestCase
     public function testCanUseVersion($origin, $version, $expected)
     {
         self::assertSame($expected, (new mongodb(M::mock(PHPInfo::class), M::mock(OS::class)))->canUseVersion($origin, $version));
+    }
+
+    /**
+     * @return void
+     */
+    public function testICU()
+    {
+        $php = M::mock(PHPInfo::class);
+        $php->shouldReceive('getMajorMinorVersion')->andReturn(805);
+        $extension = new mongodb($php, M::mock(OS::class));
+        self::assertContains(libicu::HANDLE, $extension->getRequiredSystemDependencies('1.16.2', new Values()));
+        self::assertNotContains(libicu::HANDLE, $extension->getRequiredSystemDependencies('1.17.0', new Values()));
+        self::assertNotContains(libicu::HANDLE, $extension->getRequiredSystemDependencies('', new Values()));
     }
 }

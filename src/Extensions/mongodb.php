@@ -131,7 +131,11 @@ final class mongodb extends Extension implements
      */
     public function getRequiredSystemDependencies($version, Option\Values $options)
     {
-        $result = [SystemDependencies\libicu::HANDLE, SystemDependencies\libopenssl::HANDLE, SystemDependencies\libsasl::HANDLE, SystemDependencies\libsnappy::HANDLE, SystemDependencies\libzlib::HANDLE];
+        $result = [SystemDependencies\libopenssl::HANDLE, SystemDependencies\libsasl::HANDLE, SystemDependencies\libsnappy::HANDLE, SystemDependencies\libzlib::HANDLE];
+        // Since 1.17.0 utf8proc replaces ICU
+        if (!self::isVersionAtLeast($version, '1.17.0')) {
+            $result[] = SystemDependencies\libicu::HANDLE;
+        }
         if ($this->php->getMajorMinorVersion() >= 704) {
             $result[] = SystemDependencies\libzstd::HANDLE;
         }
