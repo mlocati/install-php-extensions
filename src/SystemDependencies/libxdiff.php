@@ -107,6 +107,7 @@ final class libxdiff extends CompiledLibrary
         if ($prefix !== '') {
             $arguments[] = "--prefix={$prefix}";
         }
+        $this->updateConfigScripts($sourceDirectory);
         $this->runBuildStep('./configure', $arguments, $sourceDirectory);
         $this->runBuildStep($this->buildTools->getMake(), ['-j' . $this->getParallelJobs()], $sourceDirectory);
         $this->runBuildStep($this->buildTools->getMake(), ['install'], $sourceDirectory);
