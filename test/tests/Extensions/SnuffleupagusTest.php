@@ -7,6 +7,7 @@ use IPE\Filesystem;
 use IPE\Option\Values;
 use IPE\OS;
 use IPE\PHPInfo;
+use IPE\SystemDependencies;
 use IPE\Test\Support\TestCase;
 use Mockery as M;
 
@@ -26,6 +27,34 @@ sp.disable_function
   .drop();
 
 EOT;
+
+    /**
+     * @return array<array{int, list<string>}> the PHP version, and the expected system dependencies
+     */
+    public static function provideSystemDependencies()
+    {
+        return [
+            [700, [SystemDependencies\unzip::HANDLE, SystemDependencies\libpcre::HANDLE]],
+            [704, [SystemDependencies\unzip::HANDLE, SystemDependencies\libpcre::HANDLE]],
+            [800, [SystemDependencies\unzip::HANDLE]],
+            [805, [SystemDependencies\unzip::HANDLE]],
+        ];
+    }
+
+    /**
+     * @dataProvider provideSystemDependencies
+     *
+     * @param int $phpVersion
+     * @param list<string> $expected
+     *
+     * @return void
+     */
+    public function testSystemDependencies($phpVersion, array $expected)
+    {
+        $php = M::mock(PHPInfo::class);
+        $php->shouldReceive('getMajorMinorVersion')->andReturn($phpVersion);
+        self::assertSame($expected, (new snuffleupagus($php, M::mock(OS\Debian::class)))->getRequiredSystemDependencies('', new Values()));
+    }
 
     /**
      * @return void
