@@ -4,6 +4,7 @@ namespace IPE\Test\Extensions;
 
 use Composer\Semver\VersionParser;
 use IPE\Extension;
+use IPE\Filesystem;
 use IPE\Filesystem\Downloader;
 use IPE\OS;
 use IPE\PHPInfo;
@@ -142,6 +143,7 @@ final class DefinitionTest extends TestCase
         $app->instance(PHPInfo::class, M::mock(PHPInfo::class));
         $app->instance(OS::class, M::mock(OS::class));
         $app->instance(Downloader::class, M::mock(Downloader::class));
+        $app->instance(Filesystem::class, M::mock(Filesystem::class));
         $registry = (new Extension\Registry($app))->registerClass($class);
         self::assertInstanceOf($class, $registry->getExtensionByHandle($class::getHandle()));
     }

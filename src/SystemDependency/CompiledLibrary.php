@@ -184,6 +184,31 @@ abstract class CompiledLibrary extends SystemDependency
     }
 
     /**
+     * Replace config.guess and config.sub with the ones of phpize (the old ones don't recognize aarch64).
+     *
+     * @param non-empty-string $sourceDirectory
+     *
+     * @throws \IPE\Exception\IO
+     *
+     * @return void
+     */
+    protected function updateConfigScripts($sourceDirectory)
+    {
+        $directory = $this->buildTools->getConfigScriptsDirectory();
+        if ($directory === '') {
+            $this->logger->debug('The config.guess and config.sub of phpize have not been found: the configure script of ' . static::getHandle() . ' uses its own ones');
+
+            return;
+        }
+        $fs = $this->os->getFilesystem();
+        foreach (['config.guess', 'config.sub'] as $name) {
+            if ($fs->isFile("{$sourceDirectory}/{$name}")) {
+                $fs->copyFile("{$directory}/{$name}", "{$sourceDirectory}/{$name}");
+            }
+        }
+    }
+
+    /**
      * @param non-empty-string $executable
      * @param list<string> $arguments
      * @param non-empty-string $workingDirectory
