@@ -72,7 +72,8 @@ class proxy
             $client = null;
             try {
                 $this->log('Waiting for a connection');
-                $client = stream_socket_accept($this->server, -1);
+                // Not -1: before PHP 8.1.20 and 8.2.7 it means no wait at all on ARM64
+                $client = stream_socket_accept($this->server, 86400);
                 if ($client === false) {
                     throw new RuntimeException('stream_socket_accept() failed');
                 }
