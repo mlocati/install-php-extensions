@@ -148,19 +148,23 @@ final class http extends Extension implements
         if (self::isVersionAtLeast($version, '3.2.0') && SystemDependencies\libbrotli::isProvidedByOS($os)) {
             $result[] = SystemDependencies\libbrotli::HANDLE;
         }
-        if (self::isVersionAtLeast($version, '3.1.0')) {
+        $usesICU = self::isVersionAtLeast($version, '3.1.0');
+        if ($usesICU) {
             $result[] = SystemDependencies\libicu::HANDLE;
-            // On macOS it's optional, and IPE would compile it in /usr/local
-            if (!$os instanceof OS\MacOS) {
-                $result[] = SystemDependencies\libidnkit::HANDLE;
-            }
         }
         $v3 = self::isVersionAtLeast($version, '3.0.0');
         // The libcurl of Debian and Ubuntu uses GnuTLS (the other ones use OpenSSL)
         if ($v3 && $os instanceof OS\Posix\DebianLike) {
             $result[] = SystemDependencies\libgcrypt::HANDLE;
         }
-        $result[] = !$v3 || $os instanceof OS\Alpine ? SystemDependencies\libidn::HANDLE : SystemDependencies\libidn2::HANDLE;
+        // ICU is preferred to the IDN libraries (on macOS it's optional)
+        if (!$usesICU || $os instanceof OS\MacOS) {
+            if (!$v3 || $os instanceof OS\Alpine) {
+                $result[] = SystemDependencies\libidn::HANDLE;
+            } else {
+                $result[] = SystemDependencies\libidn2::HANDLE;
+            }
+        }
         // On Alpine and Wolfi, curl-dev provides the SSL headers
         if (!$os instanceof OS\Posix\AlpineLike) {
             $result[] = SystemDependencies\libopenssl::HANDLE;

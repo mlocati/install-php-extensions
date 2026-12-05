@@ -14,7 +14,6 @@ use IPE\SystemDependencies\libgcrypt;
 use IPE\SystemDependencies\libicu;
 use IPE\SystemDependencies\libidn;
 use IPE\SystemDependencies\libidn2;
-use IPE\SystemDependencies\libidnkit;
 use IPE\SystemDependencies\libopenssl;
 use IPE\SystemDependencies\libzlib;
 use IPE\SystemPackager\Homebrew;
@@ -91,7 +90,11 @@ final class HttpTest extends TestCase
             $alpine->getRequiredSystemDependencies('2.6.0', new Values())
         );
         self::assertSame(
-            [libbrotli::HANDLE, libcurl::HANDLE, libevent::HANDLE, libicu::HANDLE, libidn::HANDLE, libidnkit::HANDLE, libzlib::HANDLE],
+            [libcurl::HANDLE, libevent::HANDLE, libidn::HANDLE, libzlib::HANDLE],
+            $alpine->getRequiredSystemDependencies('3.0.0', new Values())
+        );
+        self::assertSame(
+            [libbrotli::HANDLE, libcurl::HANDLE, libevent::HANDLE, libicu::HANDLE, libzlib::HANDLE],
             $alpine->getRequiredSystemDependencies('', new Values())
         );
         $debian = new Extensions\http(self::createPHP(804), self::createOS(OS\Debian::class, OS\Debian::TRIXIE));
@@ -104,19 +107,19 @@ final class HttpTest extends TestCase
             $debian->getRequiredSystemDependencies('3.0.0', new Values())
         );
         self::assertSame(
-            [libcurl::HANDLE, libevent::HANDLE, libgcrypt::HANDLE, libicu::HANDLE, libidn2::HANDLE, libidnkit::HANDLE, libopenssl::HANDLE, libzlib::HANDLE],
+            [libcurl::HANDLE, libevent::HANDLE, libgcrypt::HANDLE, libicu::HANDLE, libopenssl::HANDLE, libzlib::HANDLE],
             $debian->getRequiredSystemDependencies('3.1.0', new Values())
         );
         self::assertSame(
-            [libbrotli::HANDLE, libcurl::HANDLE, libevent::HANDLE, libgcrypt::HANDLE, libicu::HANDLE, libidn2::HANDLE, libidnkit::HANDLE, libopenssl::HANDLE, libzlib::HANDLE],
+            [libbrotli::HANDLE, libcurl::HANDLE, libevent::HANDLE, libgcrypt::HANDLE, libicu::HANDLE, libopenssl::HANDLE, libzlib::HANDLE],
             $debian->getRequiredSystemDependencies('3.2.4', new Values())
         );
         self::assertSame(
-            [libbrotli::HANDLE, libcurl::HANDLE, libevent::HANDLE, libgcrypt::HANDLE, libicu::HANDLE, libidn2::HANDLE, libidnkit::HANDLE, libopenssl::HANDLE, libzlib::HANDLE],
+            [libbrotli::HANDLE, libcurl::HANDLE, libevent::HANDLE, libgcrypt::HANDLE, libicu::HANDLE, libopenssl::HANDLE, libzlib::HANDLE],
             $debian->getRequiredSystemDependencies('', new Values())
         );
         self::assertSame(
-            [libcurl::HANDLE, libevent::HANDLE, libgcrypt::HANDLE, libicu::HANDLE, libidn2::HANDLE, libidnkit::HANDLE, libopenssl::HANDLE, libzlib::HANDLE],
+            [libcurl::HANDLE, libevent::HANDLE, libgcrypt::HANDLE, libicu::HANDLE, libopenssl::HANDLE, libzlib::HANDLE],
             (new Extensions\http(self::createPHP(703), self::createOS(OS\Debian::class, OS\Debian::STRETCH)))->getRequiredSystemDependencies('3.2.4', new Values())
         );
         $almalinux = new Extensions\http(self::createPHP(804), self::createOS(OS\AlmaLinux::class, 10));
@@ -125,7 +128,7 @@ final class HttpTest extends TestCase
             $almalinux->getRequiredSystemDependencies('2.6.0', new Values())
         );
         self::assertSame(
-            [libbrotli::HANDLE, libcurl::HANDLE, libevent::HANDLE, libicu::HANDLE, libidn2::HANDLE, libidnkit::HANDLE, libopenssl::HANDLE, libzlib::HANDLE],
+            [libbrotli::HANDLE, libcurl::HANDLE, libevent::HANDLE, libicu::HANDLE, libopenssl::HANDLE, libzlib::HANDLE],
             $almalinux->getRequiredSystemDependencies('4.3.1', new Values())
         );
     }
