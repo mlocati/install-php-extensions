@@ -130,7 +130,13 @@ final class saxon extends Extension implements
      */
     public function getRequiredSystemDependencies($version, Option\Values $options)
     {
-        return [SystemDependencies\libstdcxx::HANDLE, SystemDependencies\unzip::HANDLE];
+        $result = [SystemDependencies\libstdcxx::HANDLE, SystemDependencies\unzip::HANDLE];
+        if ($this->os instanceof OS\Alpine && $this->php->getArchitecture()->getName() === Architecture::ARM64) {
+            // The ARM64 libraries are built for glibc
+            $result[] = SystemDependencies\gcompat::HANDLE;
+        }
+
+        return $result;
     }
 
     /**

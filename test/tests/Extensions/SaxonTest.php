@@ -8,6 +8,7 @@ use IPE\Filesystem;
 use IPE\Option\Values;
 use IPE\OS;
 use IPE\PHPInfo;
+use IPE\SystemDependencies;
 use IPE\SystemPackager\Homebrew;
 use IPE\Test\Support\TestCase;
 use Mockery as M;
@@ -211,6 +212,27 @@ EOT;
         $extension = new Extensions\saxon(self::createPHP(32), self::createOS(), self::createDownloader($page));
         $this->expectException(Exception\IO\NotFound::class);
         $extension->getVendorArchiveVersion('', self::createOptions('HE'));
+    }
+
+    /**
+     * @return void
+     */
+    public function testSystemDependencies()
+    {
+        $common = [SystemDependencies\libstdcxx::HANDLE, SystemDependencies\unzip::HANDLE];
+        // The libraries for ARM64 are built for glibc, so Alpine (that uses musl) needs a compatibility layer
+        self::assertSame(
+            array_merge($common, [SystemDependencies\gcompat::HANDLE]),
+            (new Extensions\saxon(self::createPHP(64, 'aarch64'), M::mock(OS\Alpine::class), self::createDownloader()))->getRequiredSystemDependencies('', new Values())
+        );
+        self::assertSame(
+            $common,
+            (new Extensions\saxon(self::createPHP(64, 'x86_64'), M::mock(OS\Alpine::class), self::createDownloader()))->getRequiredSystemDependencies('', new Values())
+        );
+        self::assertSame(
+            $common,
+            (new Extensions\saxon(self::createPHP(64, 'aarch64'), self::createOS(), self::createDownloader()))->getRequiredSystemDependencies('', new Values())
+        );
     }
 
     /**
