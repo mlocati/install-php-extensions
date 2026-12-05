@@ -32,16 +32,22 @@ final class libzmq extends SystemDependency
      */
     public function getSystemPackages(State $state)
     {
-        if ($this->os instanceof OS\Posix\AlpineLike) {
+        if ($this->os instanceof OS\Alpine) {
             return new Packages(
-                ['zeromq-dev'],
-                []
+                ['libzmq'],
+                ['zeromq-dev']
+            );
+        }
+        if ($this->os instanceof OS\Posix\WolfiLike) {
+            return new Packages(
+                ['zeromq'],
+                ['zeromq-dev']
             );
         }
         if ($this->os instanceof OS\Posix\DebianLike) {
             return new Packages(
-                ['libzmq3-dev'],
-                []
+                ['^libzmq[0-9]+$'],
+                ['libzmq3-dev']
             );
         }
         if ($this->os instanceof OS\Posix\RHELLike) {
