@@ -54,6 +54,13 @@ final class libxcrypt extends CompiledLibrary
             );
         }
 
+        if ($this->os instanceof OS\Posix\DebianLike) {
+            return new Packages(
+                [],
+                ['libcrypt-dev']
+            );
+        }
+
         return new Packages();
     }
 
