@@ -142,8 +142,13 @@ final class ExtensionsInstaller
         $this->addLocalPkgConfigPath($state);
         $this->dependencyRegistry->setOptions($state);
         $systemPackager = $this->os->getSystemPackager();
-        $dependencies = $this->dependencyRegistry->resolveDependencies($this->collectDependencyHandles($resolvedExtensions));
-        $packages = $this->dependencyRegistry->collectSystemPackages($dependencies, $state);
+        list($buildHandles, $runtimeHandles) = $this->collectDependencyHandles($resolvedExtensions);
+        $dependencies = $this->dependencyRegistry->resolveDependencies(array_merge($buildHandles, $runtimeHandles));
+        $runtimeOnlyHandles = $runtimeHandles === [] ? [] : $this->dependencyRegistry->findRuntimeOnlyHandles($dependencies, $buildHandles);
+        if ($runtimeOnlyHandles !== []) {
+            $this->logger->debug('System dependencies needed only at runtime: ' . implode(', ', $runtimeOnlyHandles));
+        }
+        $packages = $this->dependencyRegistry->collectSystemPackages($dependencies, $state, $runtimeOnlyHandles);
         $dependencyPackages = array_merge($packages->getPersistent(), $packages->getVolatile());
         $extensionPackages = [];
         $needsPhpize = false;
@@ -270,32 +275,46 @@ final class ExtensionsInstaller
      * @throws \IPE\Exception\UnsupportedOS
      * @throws \IPE\Exception\SystemPackager
      *
-     * @return list<non-empty-string>
+     * @return array{list<non-empty-string>, list<non-empty-string>} the handles needed to build and install the extensions, and the handles of the libraries needed only by the modules that are not compiled
      */
     private function collectDependencyHandles(array $resolvedExtensions)
     {
-        $result = [];
+        $build = [];
+        $runtime = [];
         foreach ($resolvedExtensions as $resolvedExtension) {
             if (in_array($resolvedExtension->getOrigin(), [Resolved::ORIGIN_DISABLED, Resolved::ORIGIN_SYSTEM_PACKAGE], true)) {
                 continue;
             }
             $knownExtension = $resolvedExtension->getKnownExtension();
+            $handles = [];
             if ($knownExtension instanceof Extension\RequiresSystemDependencies) {
-                $result = array_merge($result, $knownExtension->getRequiredSystemDependencies($resolvedExtension->getVersion(), $resolvedExtension->getOptionValues()));
+                $handles = $knownExtension->getRequiredSystemDependencies($resolvedExtension->getVersion(), $resolvedExtension->getOptionValues());
             }
             $manifest = $resolvedExtension->getManifest();
             if ($manifest !== null) {
                 // The manifest reader strips the lib- prefix of the composer platform packages
                 foreach (array_keys($manifest->getRequiredLibraries()) as $library) {
-                    $result[] = "lib-{$library}";
+                    $handles[] = "lib-{$library}";
+                }
+            }
+            if ($resolvedExtension->getOrigin() !== Resolved::ORIGIN_BINARY || $knownExtension instanceof Extension\BuildsModule) {
+                $build = array_merge($build, $handles);
+                continue;
+            }
+            // Modules that are not compiled don't need the development files of the libraries
+            foreach ($handles as $handle) {
+                if (strpos($handle, 'lib-') === 0) {
+                    $runtime[] = $handle;
+                } else {
+                    $build[] = $handle;
                 }
             }
         }
         if ($this->gitSubmodules->isGitNeeded($resolvedExtensions)) {
-            $result[] = SystemDependencies\git::HANDLE;
+            $build[] = SystemDependencies\git::HANDLE;
         }
 
-        return $result;
+        return [$build, $runtime];
     }
 
     /**

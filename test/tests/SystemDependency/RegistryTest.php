@@ -303,6 +303,26 @@ final class RegistryTest extends TestCase
     /**
      * @return void
      */
+    public function testRuntimeOnlyDependencies()
+    {
+        $app = self::createContainer(M::mock(OS\Debian::class));
+        $registry = new Registry($app, new Validator(new \IPE\Logger()), new \IPE\Logger());
+        $registry->registerDependency($app->build(FakeTool::class));
+        $registry->registerDependency($app->build(FakeLibrary::class));
+        $resolved = $registry->resolveDependencies(['lib-fake']);
+        // The tools required by a library are always needed in full
+        $runtimeOnly = $registry->findRuntimeOnlyHandles($resolved, []);
+        self::assertSame(['lib-fake'], $runtimeOnly);
+        $packages = $registry->collectSystemPackages($resolved, M::mock(State::class), $runtimeOnly);
+        self::assertSame(['libfake'], $packages->getPersistent());
+        self::assertSame(['fake-tool-pkg'], $packages->getVolatile());
+        // A library needed also to compile something is needed in full
+        self::assertSame([], $registry->findRuntimeOnlyHandles($resolved, ['lib-fake']));
+    }
+
+    /**
+     * @return void
+     */
     public function testCircularDependencies()
     {
         $app = self::createContainer(M::mock(OS\Debian::class));

@@ -128,15 +128,16 @@ final class ExtensionsInstallerTest extends TestCase
 
     /**
      * @param bool $fails
+     * @param list<non-empty-string> $dependencies
      *
      * @return \IPE\Extension\Resolved
      */
-    private static function createResolvedVendorInstaller($fails = false)
+    private static function createResolvedVendorInstaller($fails = false, array $dependencies = ['fake-tool'])
     {
         $extension = M::mock(Extension::class . ', ' . Extension\ProvidesBinaryInstaller::class . ', ' . Extension\RequiresSystemDependencies::class);
         $extension->shouldReceive('getHandle')->andReturn('vendor');
         $extension->shouldReceive('getInstalledNames')->andReturn(['vendor']);
-        $extension->shouldReceive('getRequiredSystemDependencies')->andReturn([FakeTool::getHandle()]);
+        $extension->shouldReceive('getRequiredSystemDependencies')->andReturn($dependencies);
         $expectation = $extension->shouldReceive('runBinaryInstaller')->once();
         if ($fails) {
             $expectation->andThrow(new Exception\IO('Failed'));
@@ -169,6 +170,40 @@ final class ExtensionsInstallerTest extends TestCase
         self::assertSame(['install', 'finalize'], $this->tool->log);
         self::assertContains('remove fake-tool-pkg', $this->packager->log);
         self::assertContains('delete-cache', $this->packager->log);
+    }
+
+    /**
+     * @return void
+     */
+    public function testBinaryExtensionDoesNotNeedTheDevelopmentFilesOfTheLibraries()
+    {
+        $fs = $this->createFilesystem();
+        $fs->shouldReceive('run')->andReturn([0, "[PHP Modules]\nvendor\n"]);
+        $installer = $this->createInstaller($fs);
+        $installer->install([self::createResolvedVendorInstaller(false, ['lib-fake'])], new State($this->php, $fs));
+        // The library requires the tool
+        self::assertEqualsCanonicalizing(['libfake', 'fake-tool-pkg'], $this->packager->installed);
+        self::assertContains('remove fake-tool-pkg', $this->packager->log);
+    }
+
+    /**
+     * @return void
+     */
+    public function testLibrariesNeededAlsoForCompilingKeepTheirDevelopmentFiles()
+    {
+        $fs = $this->createFilesystem();
+        $fs->shouldReceive('run')->andReturn([0, "[PHP Modules]\nvendor\n"]);
+        $fs->shouldReceive('isFile')->andReturn(false);
+        $fs->shouldReceive('listDirectoryContents')->andReturn([]);
+        $installer = $this->createInstaller($fs);
+        $manifest = (new Manifest(Manifest::TYPE_PECL, 'foo', 'foo'))->addRequiredLibrary('fake');
+        try {
+            $installer->install([self::createResolvedVendorInstaller(false, ['lib-fake']), new Resolved(null, '/src', '', Resolved::ORIGIN_URL, $manifest)], new State($this->php, $fs));
+            self::fail('Expected exception not thrown');
+        } catch (Exception\IO $x) {
+            self::assertStringContainsString('config.m4', $x->getMessage());
+        }
+        self::assertContains('libfake-dev', $this->packager->installed);
     }
 
     /**

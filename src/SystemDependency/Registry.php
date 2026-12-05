@@ -172,18 +172,57 @@ class Registry
     }
 
     /**
+     * Find the dependencies that are needed only at runtime.
+     * Only the lib- handles can be needed only at runtime (the tools, and the libraries that we may compile, are always needed in full).
+     *
+     * @param list<\IPE\SystemDependency> $dependencies the result of resolveDependencies()
+     * @param list<non-empty-string> $buildHandles the handles needed to compile something (the other ones are needed only by the modules that are not compiled)
+     *
+     * @throws \IPE\Exception\IO
+     *
+     * @return list<non-empty-string>
+     */
+    public function findRuntimeOnlyHandles(array $dependencies, array $buildHandles)
+    {
+        $byHandle = [];
+        foreach ($dependencies as $dependency) {
+            $handle = $dependency::getHandle();
+            $byHandle[$handle] = $dependency;
+            if (strpos($handle, 'lib-') !== 0 || $dependency instanceof CompiledLibrary) {
+                $buildHandles[] = $handle;
+            }
+        }
+        $needed = [];
+        while ($buildHandles !== []) {
+            $handle = array_pop($buildHandles);
+            if (isset($needed[$handle]) || !isset($byHandle[$handle])) {
+                continue;
+            }
+            $needed[$handle] = true;
+            $buildHandles = array_merge($buildHandles, $byHandle[$handle]->getRequiredDependencies());
+        }
+
+        return array_values(array_diff(array_keys($byHandle), array_keys($needed)));
+    }
+
+    /**
      * @param list<\IPE\SystemDependency> $dependencies
+     * @param list<non-empty-string> $runtimeOnlyHandles the dependencies whose packages used only for the installation are not needed (see findRuntimeOnlyHandles())
      *
      * @throws \IPE\Exception\UnsupportedOS
      * @throws \IPE\Exception\IO
      *
      * @return \IPE\SystemPackager\Packages
      */
-    public function collectSystemPackages(array $dependencies, State $state)
+    public function collectSystemPackages(array $dependencies, State $state, array $runtimeOnlyHandles = [])
     {
         $result = new Packages();
         foreach ($dependencies as $dependency) {
-            $result = $result->merge($dependency->getSystemPackages($state));
+            $packages = $dependency->getSystemPackages($state);
+            if (in_array($dependency::getHandle(), $runtimeOnlyHandles, true)) {
+                $packages = new Packages($packages->getPersistent());
+            }
+            $result = $result->merge($packages);
         }
 
         return $result;
