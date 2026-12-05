@@ -102,6 +102,6 @@ final class ecma_intl extends Extension implements
      */
     public function getRequiredSystemDependencies($version, Option\Values $options)
     {
-        return [SystemDependencies\libicu::HANDLE, SystemDependencies\libidn::HANDLE];
+        return [SystemDependencies\libicu::HANDLE];
     }
 }
