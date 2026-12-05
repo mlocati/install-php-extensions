@@ -48,7 +48,7 @@ final class libgearman extends CompiledLibrary
 
             return new Packages(
                 ['libstdc++', 'libuuid'],
-                ['boost-dev', 'gperf', 'libmemcached-dev', 'libevent-dev', 'util-linux-dev']
+                ['boost-dev', 'gperf', 'libevent-dev', 'util-linux-dev']
             );
         }
         if ($this->os instanceof OS\Posix\DebianLike) {
