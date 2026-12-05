@@ -50,6 +50,16 @@ final class BuildTools
     private $includeDir = null;
 
     /**
+     * @var string|null
+     */
+    private $configScriptsDirectory = null;
+
+    /**
+     * @var string|null
+     */
+    private $phpBuildDirectory = null;
+
+    /**
      * @var non-empty-string|null
      */
     private $make = null;
@@ -151,6 +161,59 @@ final class BuildTools
         }
 
         return $this->includeDir;
+    }
+
+    /**
+     * Get the directory with the config.guess and config.sub scripts that phpize copies to the extensions.
+     *
+     * @throws \IPE\Exception\IO
+     *
+     * @return string empty string if it can't be determined
+     *
+     * @example '/usr/local/lib/php/build'
+     * @example '/usr/share/libtool/build-aux'
+     */
+    public function getConfigScriptsDirectory()
+    {
+        if ($this->configScriptsDirectory === null) {
+            $this->configScriptsDirectory = '';
+            // Debian-like systems: phpize copies the ones of libtool
+            foreach ([$this->getPHPBuildDirectory(), '/usr/share/libtool/build-aux', '/usr/share/libtool/config'] as $directory) {
+                if ($directory !== '' && $this->fs->isFile("{$directory}/config.guess") && $this->fs->isFile("{$directory}/config.sub")) {
+                    $this->configScriptsDirectory = $directory;
+                    break;
+                }
+            }
+        }
+
+        return $this->configScriptsDirectory;
+    }
+
+    /**
+     * Get the directory with the build files of PHP (the one that phpize calls phpdir).
+     *
+     * @throws \IPE\Exception\IO
+     *
+     * @return string empty string if it can't be determined
+     *
+     * @example '/usr/local/lib/php/build'
+     * @example '/usr/lib/php/20250925/build'
+     */
+    public function getPHPBuildDirectory()
+    {
+        if ($this->phpBuildDirectory === null) {
+            $this->phpBuildDirectory = '';
+            // phpize defines it with shell variables: let the shell expand them
+            $matches = null;
+            if (preg_match_all('/^(?:prefix|datarootdir|exec_prefix|phpdir)=.*$/m', $this->fs->readFile($this->getPhpize()), $matches) && preg_grep('/^phpdir=/', $matches[0]) !== []) {
+                list($rc, $output) = $this->fs->run(Command::create('sh', ['-c', implode("\n", $matches[0]) . "\nprintf '%s' \"\$phpdir\""])->withOutput(Command::OUTPUT_CAPTURE_STDOUT));
+                if ($rc === 0) {
+                    $this->phpBuildDirectory = $output;
+                }
+            }
+        }
+
+        return $this->phpBuildDirectory;
     }
 
     /**
