@@ -41,14 +41,16 @@ final class liblapack extends SystemDependency
         }
         if ($this->os instanceof OS\Alpine) {
             $osVersion = $this->os->getNumericVersion();
-            if ($osVersion <= 317) {
-                $persistent = ['openblas', 'lapack'];
-            } else {
-                $persistent = ['openblas', 'liblapack'];
+            if ($osVersion >= 318) {
+                return new Packages(
+                    ['openblas'],
+                    ['openblas-dev']
+                );
             }
-            $volatile = ['lapack-dev', 'openblas-dev'];
+            // lapack and libexecinfo are needed only to compile
+            $persistent = ['openblas'];
+            $volatile = ['lapack', 'lapack-dev', 'openblas-dev'];
             if ($osVersion <= 316) {
-                $persistent[] = 'libexecinfo';
                 $volatile[] = 'libexecinfo-dev';
             }
             if ($osVersion <= 310) {
@@ -63,28 +65,29 @@ final class liblapack extends SystemDependency
         }
         if ($this->os instanceof OS\Debian) {
             $osVersion = $this->os->getNumericVersion();
+            // Just the Fortran runtime, not the compiler
             $volatile = ['liblapack-dev', 'libopenblas-dev', 'liblapacke-dev'];
             if ($osVersion <= OS\Debian::STRETCH) {
                 return new Packages(
-                    ['liblapacke', 'gfortran-6', 'libopenblas-base'],
+                    ['liblapacke', 'libgfortran3', 'libopenblas-base'],
                     array_merge($volatile, ['libgfortran-6-dev'])
                 );
             }
             if ($osVersion <= OS\Debian::BUSTER) {
                 return new Packages(
-                    ['liblapacke', 'gfortran-8', 'libopenblas-base'],
+                    ['liblapacke', 'libgfortran5', 'libopenblas-base'],
                     array_merge($volatile, ['libgfortran-8-dev'])
                 );
             }
             if ($osVersion <= OS\Debian::BULLSEYE) {
                 return new Packages(
-                    ['liblapacke', 'gfortran-10', 'libopenblas-base'],
+                    ['liblapacke', 'libgfortran5', 'libopenblas-base'],
                     array_merge($volatile, ['libgfortran-10-dev'])
                 );
             }
             if ($osVersion <= OS\Debian::BOOKWORM) {
                 return new Packages(
-                    ['liblapacke', 'gfortran-12', 'libopenblas0'],
+                    ['liblapacke', 'libgfortran5', 'libopenblas0'],
                     array_merge($volatile, ['libgfortran-12-dev'])
                 );
             }
