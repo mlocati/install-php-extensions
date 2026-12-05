@@ -33,8 +33,15 @@ final class libpq extends SystemDependency
     public function getSystemPackages(State $state)
     {
         if ($this->os instanceof OS\Alpine) {
+            if ($this->os->getNumericVersion() >= 315) {
+                return new Packages(
+                    ['libpq'],
+                    ['libpq-dev']
+                );
+            }
+
             return new Packages(
-                ['postgresql-libs'],
+                ['libpq'],
                 ['postgresql-dev']
             );
         }
