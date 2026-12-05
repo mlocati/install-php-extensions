@@ -126,7 +126,7 @@ final class BundledLibrariesTest extends TestCase
     {
         $php = self::createPHP();
         self::assertPackages(['tidyhtml-libs'], ['tidyhtml-dev'], (new libtidy($php, self::createOS(OS\Alpine::class, 314), new Values()))->getSystemPackages(self::createState()));
-        self::assertPackages(['tidyhtml'], ['tidyhtml-dev'], (new libtidy($php, self::createOS(OS\Alpine::class, 315), new Values()))->getSystemPackages(self::createState()));
+        self::assertPackages(['tidyhtml-libs'], ['tidyhtml-dev'], (new libtidy($php, self::createOS(OS\Alpine::class, 315), new Values()))->getSystemPackages(self::createState()));
     }
 
     /**
