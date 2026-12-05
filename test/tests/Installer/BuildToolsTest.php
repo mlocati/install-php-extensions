@@ -165,6 +165,49 @@ final class BuildToolsTest extends TestCase
     }
 
     /**
+     * @param string $phpdir the directory printed by the shell
+     *
+     * @return \IPE\Filesystem&\Mockery\MockInterface
+     */
+    private static function createFilesystemWithPhpize($phpdir)
+    {
+        $variables = "prefix='/usr/local'\ndatarootdir='/usr/local/php'\nexec_prefix=\"`eval echo \${prefix}`\"\nphpdir=\"`eval echo \${exec_prefix}/lib/php`/build\"";
+        $fs = self::createFilesystem();
+        $fs->shouldReceive('isFile')->with('/usr/local/bin/phpize')->andReturn(true);
+        $fs->shouldReceive('run')->with(self::isCommand(Command::create('/usr/local/bin/phpize', ['--version'])))->andReturn([0, 'PHP Api Version:         20240924']);
+        $fs->shouldReceive('readFile')->with('/usr/local/bin/phpize')->andReturn("#!/bin/sh\n\n# Variable declaration\n{$variables}\nincludedir=\"`eval echo \${prefix}/include`/php\"\nbuilddir=\"`pwd`\"\n");
+        $fs->shouldReceive('run')->once()->with(self::isCommand(Command::create('sh', ['-c', "{$variables}\nprintf '%s' \"\$phpdir\""])->withOutput(Command::OUTPUT_CAPTURE_STDOUT)))->andReturn([0, $phpdir]);
+
+        return $fs;
+    }
+
+    /**
+     * @return void
+     */
+    public function testConfigScriptsDirectory()
+    {
+        $fs = self::createFilesystemWithPhpize('/usr/local/lib/php/build');
+        $fs->shouldReceive('isFile')->with('/usr/local/lib/php/build/config.guess')->andReturn(true);
+        $fs->shouldReceive('isFile')->with('/usr/local/lib/php/build/config.sub')->andReturn(true);
+        $buildTools = self::createBuildTools(self::createPHPInfo(), $fs);
+        self::assertSame('/usr/local/lib/php/build', $buildTools->getConfigScriptsDirectory());
+        // The result is cached
+        self::assertSame('/usr/local/lib/php/build', $buildTools->getConfigScriptsDirectory());
+
+        // The phpize of the Debian-like systems uses the scripts of libtool
+        $fs = self::createFilesystemWithPhpize('/usr/lib/php/20240924/build');
+        $fs->shouldReceive('isFile')->with('/usr/lib/php/20240924/build/config.guess')->andReturn(false);
+        $fs->shouldReceive('isFile')->with('/usr/share/libtool/build-aux/config.guess')->andReturn(true);
+        $fs->shouldReceive('isFile')->with('/usr/share/libtool/build-aux/config.sub')->andReturn(true);
+        self::assertSame('/usr/share/libtool/build-aux', self::createBuildTools(self::createPHPInfo(), $fs)->getConfigScriptsDirectory());
+
+        $fs = self::createFilesystemWithPhpize('');
+        $fs->shouldReceive('isFile')->with('/usr/share/libtool/build-aux/config.guess')->andReturn(false);
+        $fs->shouldReceive('isFile')->with('/usr/share/libtool/config/config.guess')->andReturn(false);
+        self::assertSame('', self::createBuildTools(self::createPHPInfo(), $fs)->getConfigScriptsDirectory());
+    }
+
+    /**
      * @return void
      */
     public function testLibdir()
