@@ -108,7 +108,7 @@ final class zip extends Extension implements
      */
     public function getRequiredSystemDependencies($version, Option\Values $options)
     {
-        return [SystemDependencies\libzip::HANDLE, SystemDependencies\libopenssl::HANDLE, SystemDependencies\libzlib::HANDLE];
+        return [SystemDependencies\libzip::HANDLE, SystemDependencies\libzlib::HANDLE];
     }
 
     /**
