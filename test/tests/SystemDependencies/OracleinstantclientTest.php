@@ -184,7 +184,9 @@ final class OracleinstantclientTest extends TestCase
     public function testSystemPackages()
     {
         $state = self::createState();
-        self::assertSame(['libaio', 'libc6-compat', 'libnsl'], $this->createDependency(self::createOS(OS\Alpine::class))->getSystemPackages($state)->getPersistent());
+        self::assertSame(['libaio', 'libc6-compat'], $this->createDependency(self::createOS(OS\Alpine::class))->getSystemPackages($state)->getPersistent());
+        self::assertSame(['libaio', 'libc6-compat', 'libgcc'], $this->createDependency(self::createOS(OS\Alpine::class), false, self::createPHP(64, 804, 'aarch64'))->getSystemPackages($state)->getPersistent());
+        self::assertSame(['libaio', 'libc6-compat', 'libnsl'], $this->createDependency(self::createOS(OS\Alpine::class), false, self::createPHP(32, 804, 'i686'))->getSystemPackages($state)->getPersistent());
         self::assertSame(['libaio1t64'], $this->createDependency(self::createOS(OS\Debian::class, OS\Debian::TRIXIE))->getSystemPackages($state)->getPersistent());
         self::assertSame(['^libaio[0-9]*$'], $this->createDependency(self::createOS(OS\Debian::class, OS\Debian::TRIXIE - 1))->getSystemPackages($state)->getPersistent());
         self::assertSame(['libaio'], $this->createDependency(self::createOS(OS\AlmaLinux::class, 9))->getSystemPackages($state)->getPersistent());
