@@ -75,7 +75,7 @@ final class libcclient extends SystemDependency
         if ($this->os instanceof OS\Alpine) {
             return new Packages(
                 ['c-client'],
-                ['krb5-dev', 'imap-dev']
+                ['imap-dev']
             );
         }
         if ($this->os instanceof OS\Posix\WolfiLike) {

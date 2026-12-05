@@ -18,7 +18,7 @@ final class OSFamiliesTest extends TestCase
     public static function provideConfigureArgumentsCases()
     {
         return [
-            [imap::class, OS\Alpine::class, ['--with-kerberos', '--with-imap-ssl', '--with-libdir=lib']],
+            [imap::class, OS\Alpine::class, ['--without-kerberos', '--with-imap-ssl', '--with-libdir=lib']],
             [imap::class, OS\Debian::class, ['--with-kerberos', '--with-imap-ssl', '--with-libdir=lib']],
             [imap::class, OS\Ubuntu::class, ['--with-kerberos', '--with-imap-ssl', '--with-libdir=lib']],
             [imap::class, OS\AlmaLinux::class, ['--with-kerberos', '--with-imap-ssl']],

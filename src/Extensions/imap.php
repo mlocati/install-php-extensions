@@ -140,7 +140,7 @@ final class imap extends Extension implements
     public function getConfigureArguments(Extension\BuildContext $context)
     {
         if ($this->os instanceof OS\Alpine) {
-            return ['--with-kerberos', '--with-imap-ssl', '--with-libdir=lib'];
+            return ['--without-kerberos', '--with-imap-ssl', '--with-libdir=lib'];
         }
         if ($this->os instanceof OS\Posix\DebianLike) {
             // libc-client is not in the multiarch directory
