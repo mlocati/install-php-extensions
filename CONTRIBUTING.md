@@ -66,6 +66,10 @@ Test: xdebug -STOP-
 
 The extensions that take long to be compiled (listed in `src/Dev/SlowExtensions.php`) are tested in their own jobs.
 
+The tests are run on both x86-64 and ARM64 runners of GitHub Actions (the architecture is shown in the names of the jobs): the extensions are installed in the images (or the formulae) of every distro on both architectures, and the extensions that don't support an architecture are skipped.
+The only exceptions are the Docker images of Debian jessie (`jessie`: PHP 5.5 to 7.1), that are not available for ARM64, and the PHP 5.5 jobs of the PHPUnit tests, since `setup-php` doesn't provide PHP 5.5 for ARM64.
+Since every job is run once for every architecture, and GitHub Actions supports up to 256 jobs per matrix, the pull requests that test many extensions on many distros may need to be limited with `Test-PHP:` and `Test-Distro:` lines.
+
 If a pull request changes the code of IPE (like `bin/install-php-extensions` or the PHP files in `src`), how it's built, or how the extensions are tested, at least one extension must be tested, otherwise the tests fail.
 If no extension needs to be tested, write `Test: -STOP-`.
 

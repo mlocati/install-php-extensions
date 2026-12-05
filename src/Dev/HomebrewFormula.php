@@ -2,6 +2,8 @@
 
 namespace IPE\Dev;
 
+use IPE\Architecture;
+
 /**
  * A Homebrew formula of PHP, installed on a macOS runner of GitHub Actions.
  *
@@ -89,10 +91,20 @@ final class HomebrewFormula implements TestEnvironment
     /**
      * {@inheritdoc}
      *
+     * @see \IPE\Dev\TestEnvironment::getArchitectures()
+     */
+    public function getArchitectures()
+    {
+        return [Architecture::X64, Architecture::ARM64];
+    }
+
+    /**
+     * {@inheritdoc}
+     *
      * @see \IPE\Dev\TestEnvironment::getRunsOn()
      */
-    public function getRunsOn()
+    public function getRunsOn($architecture)
     {
-        return 'macos-latest';
+        return $architecture === Architecture::X64 ? 'macos-15-intel' : 'macos-latest';
     }
 }

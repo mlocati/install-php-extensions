@@ -2,6 +2,8 @@
 
 namespace IPE\Dev;
 
+use IPE\Architecture;
+
 /**
  * A Docker image where install-php-extensions can be tested.
  *
@@ -50,6 +52,11 @@ final class DockerImage implements TestEnvironment
     private $phpBinary;
 
     /**
+     * @var non-empty-list<string>
+     */
+    private $architectures;
+
+    /**
      * @param non-empty-string $name eg 'php:8.4-cli-alpine3.21'
      * @param non-empty-string $os eg 'alpine3.21'
      * @param non-empty-string $phpVersion major.minor
@@ -58,8 +65,9 @@ final class DockerImage implements TestEnvironment
      * @param string $baseImage empty string to pull $name, otherwise $name is built locally from this image
      * @param list<non-empty-string> $setupCommands the shell commands that build the image from $baseImage
      * @param string $phpBinary empty string for 'php'
+     * @param non-empty-list<string>|null $architectures the architectures the image is available for (NULL for all the ones we test: x64 and ARM64)
      */
-    public function __construct($name, $os, $phpVersion, $zts, $rc, $baseImage = '', array $setupCommands = [], $phpBinary = '')
+    public function __construct($name, $os, $phpVersion, $zts, $rc, $baseImage = '', array $setupCommands = [], $phpBinary = '', $architectures = null)
     {
         $this->name = $name;
         $this->os = $os;
@@ -69,6 +77,7 @@ final class DockerImage implements TestEnvironment
         $this->baseImage = $baseImage;
         $this->setupCommands = $setupCommands;
         $this->phpBinary = $phpBinary;
+        $this->architectures = $architectures === null ? [Architecture::X64, Architecture::ARM64] : $architectures;
     }
 
     /**
@@ -146,6 +155,16 @@ final class DockerImage implements TestEnvironment
     /**
      * {@inheritdoc}
      *
+     * @see \IPE\Dev\TestEnvironment::getArchitectures()
+     */
+    public function getArchitectures()
+    {
+        return $this->architectures;
+    }
+
+    /**
+     * {@inheritdoc}
+     *
      * When PHP is installed by the system packager, also with --system-packages=never.
      *
      * @see \IPE\Dev\TestEnvironment::getInstallationsPerExtension()
@@ -160,8 +179,8 @@ final class DockerImage implements TestEnvironment
      *
      * @see \IPE\Dev\TestEnvironment::getRunsOn()
      */
-    public function getRunsOn()
+    public function getRunsOn($architecture)
     {
-        return 'ubuntu-latest';
+        return $architecture === Architecture::ARM64 ? 'ubuntu-24.04-arm' : 'ubuntu-latest';
     }
 }

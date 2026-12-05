@@ -127,6 +127,7 @@ jobs:
       matrix:
         os:
           - ubuntu-latest
+          - ubuntu-24.04-arm
         php-version:
           - "5.5"
           - "5.6"
@@ -142,6 +143,11 @@ jobs:
           - "8.4"
           - "8.5"
           - "8.6"
+        exclude:
+          -
+            # setup-php doesn't provide PHP 5.5 for ARM64
+            os: ubuntu-24.04-arm
+            php-version: "5.5"
         include:
           -
             os: ubuntu-latest
@@ -278,17 +284,25 @@ jobs:
           retention-days: 7
 
   test-phar:
-    name: Run PHAR (PHP ${{ matrix.php-version }})
+    name: Run PHAR (PHP ${{ matrix.php-version }} on ${{ matrix.os }})
     needs:
       - build-phar
     strategy:
       fail-fast: false
       matrix:
+        os:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
         php-version:
           - "5.5"
           - "7.4"
           - "8.6"
-    runs-on: ubuntu-latest
+        exclude:
+          -
+            # setup-php doesn't provide PHP 5.5 for ARM64
+            os: ubuntu-24.04-arm
+            php-version: "5.5"
+    runs-on: ${{ matrix.os }}
     steps:
       -
         name: Setup PHP
@@ -352,7 +366,7 @@ jobs:
           esac
 
   test-extensions:
-    name: Test ${{ matrix.group || 'extensions' }} on ${{ matrix.distro }}${{ matrix.php && format(' with PHP {0}', matrix.php) || '' }}
+    name: Test ${{ matrix.group || 'extensions' }} on ${{ matrix.distro }} (${{ matrix.arch }})${{ matrix.php && format(' with PHP {0}', matrix.php) || '' }}
     needs:
       - phpunit
       - build-phar

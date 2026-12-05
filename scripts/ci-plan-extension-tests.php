@@ -12,12 +12,13 @@ declare(strict_types=1);
  * - php scripts/ci-plan-extension-tests.php --monitor <PHP version>
  *   Install the extensions that support one of the two previous PHP versions, but not the specified one (ignoring the supported PHP versions), to find out when they start supporting it
  * Writes to the file specified by the GITHUB_OUTPUT environment variable (if set):
- * - jobs: the JSON array of the jobs, each one with the operating system of the test environments, the group of the tests, the PHP version (empty string for all), and the GitHub Actions runner (empty if there's nothing to test)
+ * - jobs: the JSON array of the jobs, each one with the operating system of the test environments, the group of the tests, the PHP version (empty string for all), the architecture, and the GitHub Actions runner (empty if there's nothing to test)
  * - tests: the JSON array of the tests, each one with the space-separated extensions, the PHP version, whether PHP is thread-safe, the options of install-php-extensions (if any), and the group (if not the default one)
  */
 
 namespace IPE\Scripts\CI\PlanExtensionTests;
 
+use IPE\Architecture;
 use IPE\CLI\Argv;
 use IPE\Dev\DockerImage;
 use IPE\Dev\DockerImages;
@@ -65,6 +66,11 @@ const QUICK_TEST_EXTENSION = 'calendar';
 const QUICK_TEST_PHP_VERSION = '8.5';
 
 const MAX_JOBS_PER_MATRIX = 256;
+
+/**
+ * The architectures of the machines where the tests are run.
+ */
+const ARCHITECTURES = [Architecture::X64, Architecture::ARM64];
 
 /**
  * The extensions that don't support a PHP version are installed with this option to find out when they start supporting it.
@@ -596,35 +602,61 @@ function getOperatingSystemsToSplit(): array
 }
 
 /**
- * @return array<string, non-empty-string> the keys are the operating systems, the values are the GitHub Actions runners of their test environments
+ * @return array<string, array<string, non-empty-string>> the keys are the operating systems and the architectures, the values are the GitHub Actions runners of their test environments
  */
 function getRunners(): array
 {
     $result = [];
     foreach (TestEnvironments::getAll() as $environment) {
-        $result[$environment->getOS()] = $environment->getRunsOn();
+        foreach ($environment->getArchitectures() as $architecture) {
+            $result[$environment->getOS()][$architecture] = $environment->getRunsOn($architecture);
+        }
     }
 
     return $result;
 }
 
 /**
- * One job for every operating system used by every group of tests.
- * The default group is split by PHP version on the operating systems returned by getOperatingSystemsToSplit() (the other groups test one slow extension each).
- *
- * @param list<array{php: string, group: string, os: non-empty-list<string>}> $tests
- * @param list<string> $operatingSystems
- *
- * @return list<array{distro: string, group: string, php: string, runs-on: non-empty-string}>
+ * @return list<string> the architectures supported by the test environments of an operating system for a PHP version
  */
-function getJobs(array $tests, array $operatingSystems): array
+function getEnvironmentArchitectures(string $os, string $phpVersion, bool $zts): array
+{
+    $result = [];
+    foreach (TestEnvironments::find($phpVersion, $zts) as $environment) {
+        if ($environment->getOS() === $os) {
+            $result = array_merge($result, $environment->getArchitectures());
+        }
+    }
+
+    return array_values(array_unique($result));
+}
+
+/**
+ * One job for every operating system and architecture used by every group of tests.
+ * The default group is split by PHP version on the operating systems returned by getOperatingSystemsToSplit() (the other groups test one slow extension each).
+ * A job is created only for the architectures supported by the test environments of its tests.
+ *
+ * @param list<array{php: string, zts: bool, group: string, os: non-empty-list<string>}> $tests
+ * @param list<string> $operatingSystems
+ * @param non-empty-list<string> $architectures
+ *
+ * @return list<array{distro: string, group: string, php: string, arch: string, runs-on: non-empty-string}>
+ */
+function getJobs(array $tests, array $operatingSystems, array $architectures): array
 {
     $usedOperatingSystems = [];
     $phpVersions = [];
+    // group => operating system => PHP version ('' for all) => architectures
+    $supportedArchitectures = [];
     foreach ($tests as $test) {
-        $usedOperatingSystems[$test['group']] = array_merge($usedOperatingSystems[$test['group']] ?? [], $test['os']);
-        if ($test['group'] === '') {
-            foreach ($test['os'] as $os) {
+        $group = $test['group'];
+        $usedOperatingSystems[$group] = array_merge($usedOperatingSystems[$group] ?? [], $test['os']);
+        foreach ($test['os'] as $os) {
+            $testArchitectures = getEnvironmentArchitectures($os, $test['php'], $test['zts']);
+            foreach (['', $test['php']] as $phpKey) {
+                $supportedArchitectures[$group][$os][$phpKey] = array_merge($supportedArchitectures[$group][$os][$phpKey] ?? [], $testArchitectures);
+            }
+            if ($group === '') {
                 $phpVersions[$os][] = $test['php'];
             }
         }
@@ -633,16 +665,23 @@ function getJobs(array $tests, array $operatingSystems): array
     $operatingSystemsToSplit = getOperatingSystemsToSplit();
     $runners = getRunners();
     $result = [];
+    $addJobs = static function (string $os, string $group, string $phpVersion) use (&$result, $runners, $architectures, $supportedArchitectures): void {
+        foreach ($architectures as $architecture) {
+            if (in_array($architecture, $supportedArchitectures[$group][$os][$phpVersion], true)) {
+                $result[] = ['distro' => $os, 'group' => $group, 'php' => $phpVersion, 'arch' => $architecture, 'runs-on' => $runners[$os][$architecture]];
+            }
+        }
+    };
     foreach ($usedOperatingSystems as $group => $groupOperatingSystems) {
         foreach (array_intersect($operatingSystems, $groupOperatingSystems) as $os) {
             if ($group !== '' || !in_array($os, $operatingSystemsToSplit, true)) {
-                $result[] = ['distro' => $os, 'group' => $group, 'php' => '', 'runs-on' => $runners[$os]];
+                $addJobs($os, $group, '');
                 continue;
             }
             $osPHPVersions = array_values(array_unique($phpVersions[$os]));
             usort($osPHPVersions, static fn (string $a, string $b): int => version_compare($a, $b));
             foreach ($osPHPVersions as $phpVersion) {
-                $result[] = ['distro' => $os, 'group' => $group, 'php' => $phpVersion, 'runs-on' => $runners[$os]];
+                $addJobs($os, $group, $phpVersion);
             }
         }
     }
@@ -757,7 +796,8 @@ function main(array $argv): int
             echo "No extensions to be tested\n";
         }
         usort($tests, static fn (array $a, array $b): int => strcmp($a['extensions'], $b['extensions']) ?: version_compare($a['php'], $b['php']));
-        $jobs = getJobs($tests, $operatingSystems);
+        // Monitoring doesn't depend on the architecture
+        $jobs = getJobs($tests, $operatingSystems, $monitorPHPVersion !== '' ? [Architecture::X64] : ARCHITECTURES);
         if (count($jobs) > MAX_JOBS_PER_MATRIX) {
             throw new \RuntimeException('Too many jobs (' . count($jobs) . '): GitHub Actions supports up to ' . MAX_JOBS_PER_MATRIX . ' jobs per matrix');
         }
