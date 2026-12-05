@@ -28,6 +28,20 @@ final class TestEnvironments
     }
 
     /**
+     * @param list<string>|null $requested the architectures requested for the tests (NULL for the default one of the environment)
+     *
+     * @return list<string> the architectures where the tests are run in the environment
+     */
+    public static function getArchitecturesToTest(TestEnvironment $environment, $requested)
+    {
+        if ($requested === null) {
+            return [$environment->getDefaultArchitecture()];
+        }
+
+        return array_values(array_intersect($environment->getArchitectures(), $requested));
+    }
+
+    /**
      * @param string $phpVersion major.minor
      * @param bool $zts
      *
