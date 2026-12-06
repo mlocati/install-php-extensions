@@ -222,5 +222,6 @@ EOT;
         $options = self::createOptions('PE');
         self::assertSame(['--with-saxon=/src/SaxonCPE'], $extension->getVendorConfigureArguments(self::createBuildContext('12.3', $options, '/src')));
         self::assertSame(['--with-saxonc=/src/SaxonCPE', '--with-saxonc-core=/src/SaxonCCorePE'], $extension->getVendorConfigureArguments(self::createBuildContext('13.0.0', $options, '/src')));
+        self::assertSame(['EXTRA_LDFLAGS' => '-Wl,-z,nodelete'], $extension->getConfigureEnvironment(self::createBuildContext('13.0.0', $options, '/src')));
     }
 }
