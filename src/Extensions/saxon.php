@@ -273,6 +273,9 @@ final class saxon extends Extension implements
         if ($this->os instanceof OS\MacOS) {
             // The libraries are referenced via @rpath, and config.m4 overwrites LDFLAGS
             $result['EXTRA_LDFLAGS'] = '-Wl,-rpath,' . self::getMacOSLibraryDirectory($this->os);
+        } elseif ($this->os instanceof OS\Posix) {
+            // A thread of SaxonC keeps running after PHP unloads the module: it crashes if the libraries are unmapped
+            $result['EXTRA_LDFLAGS'] = '-Wl,-z,nodelete';
         }
 
         return $result;
