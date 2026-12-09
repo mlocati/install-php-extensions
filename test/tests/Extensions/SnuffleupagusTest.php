@@ -57,6 +57,49 @@ EOT;
     }
 
     /**
+     * @return array<array{int, string|null, string|null}> the PHP version, the contents of sp_php_compat.h (NULL if it doesn't exist), and its expected new contents (NULL if it must not be changed)
+     */
+    public static function providePatchSourceCodeCases()
+    {
+        $definition = "static zend_always_inline void zend_string_efree(zend_string *s)\n{\n}\n";
+        $original = "#if PHP_VERSION_ID < 70300\n{$definition}#endif\n";
+        $patched = "#if PHP_VERSION_ID < 70300\n#define zend_string_efree ipe_zend_string_efree\n{$definition}#endif\n";
+
+        return [
+            [700, $original, $patched],
+            [702, $original, $patched],
+            [702, $patched, null],
+            [702, "#if PHP_VERSION_ID < 70300\n#endif\n", null],
+            [702, null, null],
+            [703, $original, null],
+            [805, $original, null],
+        ];
+    }
+
+    /**
+     * @dataProvider providePatchSourceCodeCases
+     *
+     * @param int $phpVersion
+     * @param string|null $contents
+     * @param string|null $expected
+     *
+     * @return void
+     */
+    public function testPatchSourceCode($phpVersion, $contents, $expected)
+    {
+        $file = '/src/src/sp_php_compat.h';
+        $fs = M::mock(Filesystem::class);
+        $fs->shouldReceive('isFile')->times($phpVersion < 703 ? 1 : 0)->with($file)->andReturn($contents !== null);
+        $fs->shouldReceive('readFile')->times($phpVersion < 703 && $contents !== null ? 1 : 0)->with($file)->andReturn((string) $contents);
+        $fs->shouldReceive('writeFile')->times($expected === null ? 0 : 1)->with($file, $expected);
+        $os = M::mock(OS\Debian::class);
+        $os->shouldReceive('getFilesystem')->andReturn($fs);
+        $php = M::mock(PHPInfo::class);
+        $php->shouldReceive('getMajorMinorVersion')->andReturn($phpVersion);
+        (new snuffleupagus($php, $os))->patchSourceCode(self::createBuildContext('0.9.0', null, '/src/src'));
+    }
+
+    /**
      * @return void
      */
     public function testDefaultRules()
