@@ -13,6 +13,7 @@ use IPE\Installer\Enabler\ModsAvailable;
 use IPE\Installer\Enabler\Options;
 use IPE\Installer\Enabler\WithModsAvailable;
 use IPE\PHPInfo;
+use IPE\Service\PHPCommand;
 use IPE\Test\Support\TestCase;
 use Mockery as M;
 
@@ -102,7 +103,7 @@ final class WithModsAvailableTest extends TestCase
     private static function expectModuleListings($fs, $modulesAfter)
     {
         $fs->shouldReceive('run')
-            ->with(self::isCommand(Command::create('/usr/bin/php', ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-d', 'newrelic.daemon.dont_launch=3', '-m'])))
+            ->with(self::isCommand(PHPCommand::createShowingErrors('/usr/bin/php', ['-m'])))
             ->andReturn([0, self::MODULES_BEFORE], [0, $modulesAfter])
         ;
     }
@@ -128,7 +129,7 @@ final class WithModsAvailableTest extends TestCase
         $fs->shouldReceive('exists')->with($iniFile)->andReturn(false);
         self::expectModuleListings($fs, "[PHP Modules]\napcu\nCore\njson\n\n[Zend Modules]\n");
         $fs->shouldReceive('run')
-            ->with(self::isCommand(Command::create('/usr/bin/php', ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-d', 'newrelic.daemon.dont_launch=3', '-r', 'return;'])->withEnvironment(['LD_BIND_NOW' => '1'])))
+            ->with(self::isCommand(PHPCommand::createShowingErrors('/usr/bin/php', ['-r', 'return;'])->withEnvironment(['LD_BIND_NOW' => '1'])))
             ->andReturn([0, ''], [0, ''])
         ;
         $fs->shouldReceive('writeFile')->once()->ordered()->with(self::INI_DIR . '/80-apcu--temp.ini', "extension=apcu.so\n");

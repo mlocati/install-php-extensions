@@ -20,7 +20,7 @@ final class PHPScriptTest extends TestCase
     {
         $command = self::createPHPScript(false)->createCommand('/tmp/setup.php', ['--foo']);
         self::assertSame('/usr/local/bin/php', $command->getCommand());
-        self::assertSame(['/tmp/setup.php', '--foo'], $command->getArguments());
+        self::assertSame(['-d', 'xdebug.mode=off', '-d', 'newrelic.daemon.dont_launch=3', '/tmp/setup.php', '--foo'], $command->getArguments());
     }
 
     /**
@@ -30,7 +30,7 @@ final class PHPScriptTest extends TestCase
     {
         $command = self::createPHPScript(true)->createCommand('/tmp/setup.php', ['--foo']);
         self::assertSame('/usr/local/bin/php', $command->getCommand());
-        self::assertSame(['-d', 'sp.configuration_file=', '/tmp/setup.php', '--foo'], $command->getArguments());
+        self::assertSame(['-d', 'xdebug.mode=off', '-d', 'newrelic.daemon.dont_launch=3', '-d', 'sp.configuration_file=', '/tmp/setup.php', '--foo'], $command->getArguments());
     }
 
     /**

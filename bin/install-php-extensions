@@ -177,6 +177,9 @@ if (isAnyOptionPresent(['-v', '--version'], $argv)) {
     // We already displayed the version
     exit(0);
 }
+foreach (CLI\Environment::getWarnings() as $warning) {
+    $logger->warning($warning);
+}
 
 try {
     // Parse the CLI arguments

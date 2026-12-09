@@ -192,10 +192,9 @@ class PHPInfo
             $path = $phpBin;
         }
         $result->phpBin = $fs->getRealPath($path);
-        $safeArguments = self::getSafeRunArguments($fs);
-        list($rc, $output) = $fs->run(Filesystem\Command::create(
+        list($rc, $output) = $fs->run(Service\PHPCommand::createHidingErrors(
             $result->phpBin,
-            array_merge($safeArguments, [
+            [
                 '-r', 'echo ' . implode(',PHP_EOL,', [
                     'PHP_VERSION',
                     'PHP_INT_SIZE',
@@ -205,7 +204,8 @@ class PHPInfo
                     'implode(PHP_EOL, get_loaded_extensions(false))',
                     'implode(PHP_EOL, get_loaded_extensions(true))',
                 ]) . ';',
-            ])
+            ],
+            $fs
         )->withOutput(Filesystem\Command::OUTPUT_CAPTURE_STDOUT));
         if ($rc !== 0) {
             throw new Exception\IO('Failed to inspect the specified php.');
@@ -237,7 +237,7 @@ class PHPInfo
         $result->extensionDir = self::normalizeDirectory($extensionDir, $fs);
         $defaultIniScanDir = $shift();
         $result->setInstalledExtensions($lines);
-        list($rc, $info) = $fs->run(Filesystem\Command::create($result->phpBin, array_merge($safeArguments, ['-i']))->withOutput(Filesystem\Command::OUTPUT_CAPTURE_STDOUT));
+        list($rc, $info) = $fs->run(Service\PHPCommand::createHidingErrors($result->phpBin, ['-i'], $fs)->withOutput(Filesystem\Command::OUTPUT_CAPTURE_STDOUT));
         if ($rc !== 0) {
             throw new Exception\IO('Failed to collect the general info of the specified php.');
         }
@@ -328,9 +328,10 @@ class PHPInfo
     public function detectSSLLibrary()
     {
         $fs = $this->os->getFilesystem();
-        list($rc, $output) = $fs->run(Filesystem\Command::create(
+        list($rc, $output) = $fs->run(Service\PHPCommand::createHidingErrors(
             $this->phpBin,
-            array_merge(self::getSafeRunArguments($fs), ['-r', "echo defined('OPENSSL_VERSION_TEXT') ? OPENSSL_VERSION_TEXT : '';"])
+            ['-r', "echo defined('OPENSSL_VERSION_TEXT') ? OPENSSL_VERSION_TEXT : '';"],
+            $fs
         )->withOutput(Filesystem\Command::OUTPUT_CAPTURE_STDOUT));
         if ($rc !== 0) {
             throw new Exception\IO('Failed to detect the SSL library of PHP.');
@@ -528,9 +529,10 @@ class PHPInfo
         $names = implode(', ', array_map(static function ($name) { return var_export($name, true); }, $extension::getInstalledNames()));
         // Ask a new PHP process: the module may have been replaced since this one started.
         // No exclamation marks in the code: on Windows escapeshellarg() replaces them with spaces.
-        list($rc, $output) = $fs->run(Filesystem\Command::create(
+        list($rc, $output) = $fs->run(Service\PHPCommand::createHidingErrors(
             $this->phpBin,
-            array_merge(self::getSafeRunArguments($fs), ['-r', "foreach ([{$names}] as \$name) { \$version = (string) phpversion(\$name); if (strlen(\$version) > 0) { echo \$version; break; } }"])
+            ['-r', "foreach ([{$names}] as \$name) { \$version = (string) phpversion(\$name); if (strlen(\$version) > 0) { echo \$version; break; } }"],
+            $fs
         )->withOutput(Filesystem\Command::OUTPUT_CAPTURE_STDOUT));
 
         return $rc === 0 ? trim($output) : '';
@@ -554,28 +556,6 @@ class PHPInfo
     public function addInstalledExtensions(array $names)
     {
         return $this->setInstalledExtensions(array_merge($this->getInstalledExtensions(), $names));
-    }
-
-    /**
-     * The php arguments that disable the output of startup errors and of Xdebug.
-     *
-     * @return list<string>
-     */
-    private static function getSafeRunArguments(Filesystem $fs)
-    {
-        return [
-            '-d', 'display_startup_errors=0',
-            '-d', 'error_reporting=0',
-            '-d', $fs->getDirectorySeparator() === '\\' ? 'display_errors=NULL' : 'display_errors=/dev/null',
-            // Xdebug3
-            '-d', 'xdebug.mode=off',
-            // Xdebug2
-            '-d', 'xdebug.default_enable=0',
-            '-d', 'xdebug.remote_autostart=0',
-            '-d', 'xdebug.remote_enable=0',
-            '-d', 'xdebug.remote_host=unix:///dev/null',
-            '-d', 'xdebug.profiler_enable=0',
-        ];
     }
 
     /**

@@ -63,7 +63,7 @@ final class ComposerInstallerTest extends TestCase
         $fs->shouldReceive('isFile')->with('/opt/bin/composer')->andReturn(true);
         $fs->shouldReceive('run')->andReturnUsing(static function (Filesystem\Command $command) {
             self::assertSame('/usr/bin/php', $command->getCommand());
-            self::assertSame('/opt/bin/composer', $command->getArguments()[0]);
+            self::assertContains('/opt/bin/composer', $command->getArguments());
 
             return [0, "Composer version 2.2.0 2021-12-22 22:22:22\n"];
         });

@@ -8,6 +8,7 @@ use IPE\Extension\Manifest;
 use IPE\Filesystem;
 use IPE\Filesystem\Command;
 use IPE\PHPInfo;
+use IPE\Service\PHPCommand;
 use IPE\Service\Regex;
 
 /**
@@ -652,13 +653,11 @@ class Enabler
      */
     private function runPHP(array $arguments, array $environment = [])
     {
-        // Unknown settings are ignored when the module is not loaded
-        $options = ['-d', 'display_startup_errors=1', '-d', 'display_errors=1', '-d', 'error_reporting=-1', '-d', \IPE\Extensions\newrelic::NO_DAEMON_LAUNCH];
         if ($this->php->getMajorMinorVersion() < 700) {
             // PHP 5 warns about the missing timezone when a module (for example seaslog) uses the date functions at startup
-            $options = array_merge($options, ['-d', 'date.timezone=UTC']);
+            $arguments = array_merge(['-d', 'date.timezone=UTC'], $arguments);
         }
 
-        return $this->fs->run(Command::create($this->php->getPHPBin(), array_merge($options, $arguments))->withEnvironment($environment));
+        return $this->fs->run(PHPCommand::createShowingErrors($this->php->getPHPBin(), $arguments)->withEnvironment($environment));
     }
 }

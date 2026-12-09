@@ -22,17 +22,8 @@ final class newrelic extends Extension implements
     Extension\DeclaresOptions,
     Extension\DeclaresThreadSafetySupport,
     Extension\DeclaresUnsupportedEnvironments,
-    Extension\RequiresPHPScriptArguments,
     Extension\RequiresSystemDependencies
 {
-    /**
-     * Stops the agent from launching its daemon (it would outlive IPE).
-     *
-     * @public
-     * @var string
-     */
-    const NO_DAEMON_LAUNCH = 'newrelic.daemon.dont_launch=3';
-
     /**
      * @var \IPE\Logger
      */
@@ -140,16 +131,6 @@ final class newrelic extends Extension implements
     public function getDefaultVersionRequirements()
     {
         return $this->php->getMajorMinorVersion() <= 701 ? '10.21.0.11' : '';
-    }
-
-    /**
-     * {@inheritdoc}
-     *
-     * @see \IPE\Extension\RequiresPHPScriptArguments::getPHPScriptArguments()
-     */
-    public function getPHPScriptArguments()
-    {
-        return ['-d', self::NO_DAEMON_LAUNCH];
     }
 
     /**

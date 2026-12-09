@@ -19,6 +19,39 @@ final class Environment
     }
 
     /**
+     * Get the warnings about the PHP that's running the CLI scripts.
+     *
+     * @return list<non-empty-string>
+     */
+    public static function getWarnings()
+    {
+        $result = [];
+        $warning = self::getNewRelicDaemonWarning(extension_loaded('newrelic'), ini_get('newrelic.daemon.dont_launch'));
+        if ($warning !== '') {
+            $result[] = $warning;
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param bool $loaded is the newrelic extension loaded?
+     * @param string|false $dontLaunch the value of the newrelic.daemon.dont_launch setting
+     *
+     * @return string empty string if the agent can't have launched its daemon
+     */
+    public static function getNewRelicDaemonWarning($loaded, $dontLaunch)
+    {
+        // 1: only the web SAPIs launch the daemon, 3: nobody launches it
+        if (!$loaded || in_array((int) $dontLaunch, [1, 3], true)) {
+            return '';
+        }
+
+        // The agent launches the daemon when PHP starts: we can't prevent it
+        return "The New Relic agent loaded in the PHP that's running this script may have launched its daemon, which keeps running: to avoid it, use php -d newrelic.daemon.dont_launch=3 to run this script";
+    }
+
+    /**
      * @throws \RuntimeException
      *
      * @return void

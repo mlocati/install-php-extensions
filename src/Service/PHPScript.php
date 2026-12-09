@@ -3,7 +3,6 @@
 namespace IPE\Service;
 
 use IPE\Extension;
-use IPE\Filesystem\Command;
 use IPE\PHPInfo;
 
 /**
@@ -46,6 +45,6 @@ final class PHPScript
             }
         }
 
-        return Command::create($this->php->getPHPBin(), array_merge($phpArguments, [$script], $arguments));
+        return PHPCommand::create($this->php->getPHPBin(), array_merge($phpArguments, [$script], $arguments));
     }
 }

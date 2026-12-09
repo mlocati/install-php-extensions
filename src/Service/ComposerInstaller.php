@@ -257,7 +257,7 @@ final class ComposerInstaller
             return ['--version=' . $version];
         }
         if (preg_match('/^\d+(\.\d+)?$/D', $version)) {
-            list($rc, $output) = $this->os->getFilesystem()->run(Command::create($this->php->getPHPBin(), ['-n', $installer, '--help']));
+            list($rc, $output) = $this->os->getFilesystem()->run(PHPCommand::create($this->php->getPHPBin(), ['-n', $installer, '--help']));
             if ($rc !== 0) {
                 throw new Exception\IO("Failed to check the Composer installer options:\n{$output}");
             }
