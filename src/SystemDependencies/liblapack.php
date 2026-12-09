@@ -47,10 +47,11 @@ final class liblapack extends SystemDependency
                     ['openblas-dev']
                 );
             }
-            // lapack and libexecinfo are needed only to compile
+            // lapack is needed only to compile
             $persistent = ['openblas'];
             $volatile = ['lapack', 'lapack-dev', 'openblas-dev'];
             if ($osVersion <= 316) {
+                $persistent[] = 'libexecinfo';
                 $volatile[] = 'libexecinfo-dev';
             }
             if ($osVersion <= 310) {

@@ -21,7 +21,7 @@ final class LiblapackTest extends TestCase
             [OS\Alpine::class, 324, ['openblas'], ['openblas-dev']],
             [OS\Alpine::class, 318, ['openblas'], ['openblas-dev']],
             [OS\Alpine::class, 317, ['openblas'], ['lapack', 'lapack-dev', 'openblas-dev']],
-            [OS\Alpine::class, 316, ['openblas'], ['lapack', 'lapack-dev', 'openblas-dev', 'libexecinfo-dev']],
+            [OS\Alpine::class, 316, ['openblas', 'libexecinfo'], ['lapack', 'lapack-dev', 'openblas-dev', 'libexecinfo-dev']],
             // At runtime Debian needs the library of Fortran, not its compiler
             [OS\Debian::class, OS\Debian::STRETCH, ['liblapacke', 'libgfortran3', 'libopenblas-base'], ['liblapack-dev', 'libopenblas-dev', 'liblapacke-dev', 'libgfortran-6-dev']],
             [OS\Debian::class, OS\Debian::BUSTER, ['liblapacke', 'libgfortran5', 'libopenblas-base'], ['liblapack-dev', 'libopenblas-dev', 'liblapacke-dev', 'libgfortran-8-dev']],
