@@ -87,9 +87,62 @@ abstract class CompiledLibrary extends SystemDependency
             return;
         }
         $this->logger->info('Compiling ' . static::getHandle());
+        $librariesBefore = $this->buildOptions->getType() === BuildOptions::TYPE_OPTIMIZED ? $this->listSharedLibraries() : null;
         $this->build($this->fetchSource($state));
         $this->sourceURL = $this->getSourceURL();
+        if ($librariesBefore !== null) {
+            $this->stripLibraries(array_keys(array_diff_assoc($this->listSharedLibraries(), $librariesBefore)));
+        }
         $this->refreshLinkerCache();
+    }
+
+    /**
+     * @throws \IPE\Exception\IO
+     *
+     * @return array<non-empty-string, int> the paths of the shared libraries, and their last modification timestamps
+     */
+    private function listSharedLibraries()
+    {
+        $result = [];
+        $fs = $this->os->getFilesystem();
+        // Some libraries are installed in /usr (for example libyuv)
+        foreach (['/usr/local/lib', '/usr/local/lib64', '/usr/lib', '/usr/lib64'] as $directory) {
+            if (!$fs->isDirectory($directory)) {
+                continue;
+            }
+            foreach ($fs->listDirectoryContents($directory) as $item) {
+                $path = $directory . '/' . basename($item);
+                if (preg_match('/\.so(\.\d+)*$|\.dylib$/', $path) && !$fs->isSymlink($path) && $fs->isFile($path)) {
+                    $result[$path] = $fs->getLastModificationTimestamp($path);
+                }
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Remove the debug symbols from the shared libraries installed by build(), like we do for the modules.
+     *
+     * @param list<non-empty-string> $paths
+     *
+     * @throws \IPE\Exception\IO
+     *
+     * @return void
+     */
+    private function stripLibraries(array $paths)
+    {
+        if ($paths === []) {
+            return;
+        }
+        if ($this->buildTools->getStrip() === '') {
+            $this->logger->warning('The strip command is not available: the debug symbols will be kept in the libraries');
+
+            return;
+        }
+        foreach ($paths as $path) {
+            $this->buildTools->stripModule($path, dirname($path));
+        }
     }
 
     /**
