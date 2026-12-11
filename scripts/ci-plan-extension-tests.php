@@ -12,12 +12,13 @@ declare(strict_types=1);
  * - php scripts/ci-plan-extension-tests.php --monitor <PHP version>
  *   Install the extensions that support one of the two previous PHP versions, but not the specified one (ignoring the supported PHP versions), to find out when they start supporting it
  * Writes to the file specified by the GITHUB_OUTPUT environment variable (if set):
- * - jobs: the JSON array of the jobs, each one with the operating system of the test environments, the group of the tests, the PHP version (empty string for all), and the GitHub Actions runner (empty if there's nothing to test)
- * - tests: the JSON array of the tests, each one with the space-separated extensions, the PHP version, whether PHP is thread-safe, the options of install-php-extensions (if any), and the group (if not the default one)
+ * - jobs: the JSON array of the jobs, each one with the operating system of the test environments, the group of the tests, the PHP version (empty string for all), the architecture, and the GitHub Actions runner (empty if there's nothing to test)
+ * - tests: the JSON array of the tests, each one with the space-separated extensions, the PHP version, whether PHP is thread-safe, the options of install-php-extensions (if any), the group (if not the default one), and the requested architectures (if any)
  */
 
 namespace IPE\Scripts\CI\PlanExtensionTests;
 
+use IPE\Architecture;
 use IPE\CLI\Argv;
 use IPE\Dev\DockerImage;
 use IPE\Dev\DockerImages;
@@ -67,6 +68,11 @@ const QUICK_TEST_PHP_VERSION = '8.5';
 const MAX_JOBS_PER_MATRIX = 256;
 
 /**
+ * The architectures of the machines where the tests can be run.
+ */
+const ARCHITECTURES = [Architecture::X64, Architecture::ARM64];
+
+/**
  * The extensions that don't support a PHP version are installed with this option to find out when they start supporting it.
  */
 const MONITOR_OPTIONS = ['--unsupported-extensions=force'];
@@ -108,11 +114,13 @@ final class RequestedTest
      * @param non-empty-list<non-empty-string> $extensions
      * @param list<non-empty-string>|null $phpVersions NULL for all the PHP versions
      * @param non-empty-list<string>|null $operatingSystems NULL for all the operating systems
+     * @param non-empty-list<string>|null $architectures NULL for the default architecture of every test environment
      */
     public function __construct(
         public readonly array $extensions,
         public readonly ?array $phpVersions,
         public readonly ?array $operatingSystems,
+        public readonly ?array $architectures,
         public readonly string $source,
     ) {
     }
@@ -195,6 +203,26 @@ function resolveOperatingSystems(string $pattern): array
 }
 
 /**
+ * @param non-empty-string $name an architecture, or "all"
+ *
+ * @throws InvalidRequestException
+ *
+ * @return non-empty-list<string>
+ */
+function resolveArchitectures(string $name): array
+{
+    $name = strtolower($name);
+    if ($name === 'all') {
+        return ARCHITECTURES;
+    }
+    if (!in_array($name, ARCHITECTURES, true)) {
+        throw new InvalidRequestException("Test-Arch: {$name} is not valid: use " . implode(', ', ARCHITECTURES) . ' or all.');
+    }
+
+    return [$name];
+}
+
+/**
  * The handle of the supported extension (if any) whose files include a path.
  *
  * @param array<string, class-string<Extension>> $extensionClasses
@@ -237,7 +265,7 @@ function getExtensionsChangedByCommit(string $hash, array $extensionClasses): ar
 
 /**
  * Inspect the commits starting from the most recent one, until a "-STOP-" is found.
- * The Test-PHP and Test-Distro lines apply also to the extensions whose files have been changed by the same commit.
+ * The Test-PHP, Test-Distro and Test-Arch lines apply also to the extensions whose files have been changed by the same commit.
  *
  * @param array<string, class-string<Extension>> $extensionClasses
  *
@@ -256,6 +284,7 @@ function collectTestsFromCommits(string $base, string $head, array $extensionCla
         $tests = [];
         $phpVersions = null;
         $operatingSystems = null;
+        $architectures = null;
         $stop = false;
         foreach ($message as $line) {
             if (preg_match('/^\s*Test-PHP:(.*)$/i', $line, $matches)) {
@@ -270,13 +299,20 @@ function collectTestsFromCommits(string $base, string $head, array $extensionCla
                 }
                 continue;
             }
+            if (preg_match('/^\s*Test-Arch:(.*)$/i', $line, $matches)) {
+                echo '  ', trim($line), "\n";
+                foreach (splitList($matches[1]) as $name) {
+                    $architectures = array_merge($architectures ?? [], resolveArchitectures($name));
+                }
+                continue;
+            }
             if ($stop || !preg_match('/^\s*Test:(.*)$/i', $line, $matches)) {
                 continue;
             }
             echo '  ', trim($line), "\n";
             foreach (splitList($matches[1]) as $item) {
                 if ($item === '-STOP-') {
-                    // Keep reading the message: Test-PHP and Test-Distro may follow
+                    // Keep reading the message: Test-PHP, Test-Distro and Test-Arch may follow
                     $stop = true;
                     break;
                 }
@@ -286,7 +322,7 @@ function collectTestsFromCommits(string $base, string $head, array $extensionCla
                 }
             }
         }
-        if (!$stop && ($phpVersions !== null || $operatingSystems !== null)) {
+        if (!$stop && ($phpVersions !== null || $operatingSystems !== null || $architectures !== null)) {
             foreach (getExtensionsChangedByCommit($hash, $extensionClasses) as $handle) {
                 echo "  {$handle}: changed by this commit\n";
                 $tests[] = [$handle];
@@ -297,6 +333,7 @@ function collectTestsFromCommits(string $base, string $head, array $extensionCla
                 $extensions,
                 $phpVersions === null ? null : array_values(array_unique($phpVersions)),
                 $operatingSystems === null ? null : array_values(array_unique($operatingSystems)),
+                $architectures === null ? null : array_values(array_unique($architectures)),
                 "commit {$shortHash}",
             );
         }
@@ -336,7 +373,7 @@ function collectTestsFromChanges(array $changedFiles, array $extensionClasses): 
     $handles = array_keys($handles);
     sort($handles, SORT_STRING);
 
-    return array_map(static fn (string $handle): RequestedTest => new RequestedTest([$handle], null, null, 'changed files'), $handles);
+    return array_map(static fn (string $handle): RequestedTest => new RequestedTest([$handle], null, null, null, 'changed files'), $handles);
 }
 
 /**
@@ -404,7 +441,7 @@ function getQuickTestOperatingSystems(): array
  *
  * @throws InvalidRequestException
  *
- * @return list<array{extensions: string, options: list<string>, php: string, zts: bool, group: string, os: non-empty-list<string>}>
+ * @return list<array{extensions: string, options: list<string>, php: string, zts: bool, group: string, os: non-empty-list<string>, arch: non-empty-list<string>|null}>
  */
 function planMonitorTests(string $phpVersion, array $extensionClasses, array $allPHPVersions): array
 {
@@ -428,7 +465,7 @@ function planMonitorTests(string $phpVersion, array $extensionClasses, array $al
         }
         $group = getTestGroup([$class]);
         echo "- {$handle}", $zts ? ' (ZTS)' : '', $group === '' ? '' : ' (in its own job)', "\n";
-        $result[] = ['extensions' => $handle, 'options' => MONITOR_OPTIONS, 'php' => $phpVersion, 'zts' => $zts, 'group' => $group, 'os' => [$os]];
+        $result[] = ['extensions' => $handle, 'options' => MONITOR_OPTIONS, 'php' => $phpVersion, 'zts' => $zts, 'group' => $group, 'os' => [$os], 'arch' => null];
     }
     if ($result === []) {
         echo "(none)\n";
@@ -508,7 +545,7 @@ function getOptionVariants(array $classes): array
  * @param list<string> $allPHPVersions sorted from the most recent
  * @param list<string> $operatingSystems
  *
- * @return list<array{extensions: string, options: list<string>, php: string, zts: bool, group: string, os: non-empty-list<string>}> os: the operating systems of the test environments to be used
+ * @return list<array{extensions: string, options: list<string>, php: string, zts: bool, group: string, os: non-empty-list<string>, arch: non-empty-list<string>|null}> os: the operating systems of the test environments to be used, arch: the requested architectures (NULL for the default one of the environments)
  */
 function planTest(RequestedTest $test, array $extensionClasses, array $allPHPVersions, array $operatingSystems): array
 {
@@ -521,6 +558,10 @@ function planTest(RequestedTest $test, array $extensionClasses, array $allPHPVer
     if ($test->operatingSystems !== null) {
         echo '  - Requested distros: ', implode(', ', $test->operatingSystems), "\n";
         $operatingSystems = array_values(array_intersect($operatingSystems, $test->operatingSystems));
+    }
+    $architectures = $test->architectures;
+    if ($architectures !== null) {
+        echo '  - Requested architectures: ', implode(', ', $architectures), "\n";
     }
     $classes = [];
     foreach ($test->extensions as $extension) {
@@ -554,13 +595,13 @@ function planTest(RequestedTest $test, array $extensionClasses, array $allPHPVer
         // Use the ZTS environment of an operating system only if there's no NTS one (since PHP 8.6 the official Docker images are ZTS)
         $coveredOperatingSystems = [];
         foreach ($supportedZTS as $zts) {
-            $environmentOperatingSystems = array_values(array_diff(array_intersect(array_map(static fn (TestEnvironment $environment): string => $environment->getOS(), TestEnvironments::find($phpVersion, $zts)), $operatingSystems), $coveredOperatingSystems));
+            $environmentOperatingSystems = array_values(array_diff(array_intersect(array_map(static fn (TestEnvironment $environment): string => $environment->getOS(), array_filter(TestEnvironments::find($phpVersion, $zts), static fn (TestEnvironment $environment): bool => TestEnvironments::getArchitecturesToTest($environment, $architectures) !== [])), $operatingSystems), $coveredOperatingSystems));
             if ($environmentOperatingSystems === []) {
                 continue;
             }
             $coveredOperatingSystems = array_merge($coveredOperatingSystems, $environmentOperatingSystems);
             foreach ($optionVariants as $options) {
-                $result[] = ['extensions' => implode(' ', $test->extensions), 'options' => $options, 'php' => $phpVersion, 'zts' => $zts, 'group' => $group, 'os' => $environmentOperatingSystems];
+                $result[] = ['extensions' => implode(' ', $test->extensions), 'options' => $options, 'php' => $phpVersion, 'zts' => $zts, 'group' => $group, 'os' => $environmentOperatingSystems, 'arch' => $architectures];
             }
         }
         if ($coveredOperatingSystems === []) {
@@ -596,35 +637,62 @@ function getOperatingSystemsToSplit(): array
 }
 
 /**
- * @return array<string, non-empty-string> the keys are the operating systems, the values are the GitHub Actions runners of their test environments
+ * @return array<string, array<string, non-empty-string>> the keys are the operating systems and the architectures, the values are the GitHub Actions runners of their test environments
  */
 function getRunners(): array
 {
     $result = [];
     foreach (TestEnvironments::getAll() as $environment) {
-        $result[$environment->getOS()] = $environment->getRunsOn();
+        foreach ($environment->getArchitectures() as $architecture) {
+            $result[$environment->getOS()][$architecture] = $environment->getRunsOn($architecture);
+        }
     }
 
     return $result;
 }
 
 /**
- * One job for every operating system used by every group of tests.
- * The default group is split by PHP version on the operating systems returned by getOperatingSystemsToSplit() (the other groups test one slow extension each).
+ * @param list<string>|null $requested the architectures requested for the tests (NULL for the default one of every environment)
  *
- * @param list<array{php: string, group: string, os: non-empty-list<string>}> $tests
+ * @return list<string> the architectures where the tests are run in the test environments of an operating system for a PHP version
+ */
+function getEnvironmentArchitectures(string $os, string $phpVersion, bool $zts, ?array $requested): array
+{
+    $result = [];
+    foreach (TestEnvironments::find($phpVersion, $zts) as $environment) {
+        if ($environment->getOS() === $os) {
+            $result = array_merge($result, TestEnvironments::getArchitecturesToTest($environment, $requested));
+        }
+    }
+
+    return array_values(array_unique($result));
+}
+
+/**
+ * One job for every operating system and architecture used by every group of tests.
+ * The default group is split by PHP version on the operating systems returned by getOperatingSystemsToSplit() (the other groups test one slow extension each).
+ * A job is created only for the architectures supported by the test environments of its tests.
+ *
+ * @param list<array{php: string, zts: bool, group: string, os: non-empty-list<string>, arch: non-empty-list<string>|null}> $tests
  * @param list<string> $operatingSystems
  *
- * @return list<array{distro: string, group: string, php: string, runs-on: non-empty-string}>
+ * @return list<array{distro: string, group: string, php: string, arch: string, runs-on: non-empty-string}>
  */
 function getJobs(array $tests, array $operatingSystems): array
 {
     $usedOperatingSystems = [];
     $phpVersions = [];
+    // group => operating system => PHP version ('' for all) => architectures
+    $supportedArchitectures = [];
     foreach ($tests as $test) {
-        $usedOperatingSystems[$test['group']] = array_merge($usedOperatingSystems[$test['group']] ?? [], $test['os']);
-        if ($test['group'] === '') {
-            foreach ($test['os'] as $os) {
+        $group = $test['group'];
+        $usedOperatingSystems[$group] = array_merge($usedOperatingSystems[$group] ?? [], $test['os']);
+        foreach ($test['os'] as $os) {
+            $testArchitectures = getEnvironmentArchitectures($os, $test['php'], $test['zts'], $test['arch']);
+            foreach (['', $test['php']] as $phpKey) {
+                $supportedArchitectures[$group][$os][$phpKey] = array_merge($supportedArchitectures[$group][$os][$phpKey] ?? [], $testArchitectures);
+            }
+            if ($group === '') {
                 $phpVersions[$os][] = $test['php'];
             }
         }
@@ -633,16 +701,23 @@ function getJobs(array $tests, array $operatingSystems): array
     $operatingSystemsToSplit = getOperatingSystemsToSplit();
     $runners = getRunners();
     $result = [];
+    $addJobs = static function (string $os, string $group, string $phpVersion) use (&$result, $runners, $supportedArchitectures): void {
+        foreach (ARCHITECTURES as $architecture) {
+            if (in_array($architecture, $supportedArchitectures[$group][$os][$phpVersion], true)) {
+                $result[] = ['distro' => $os, 'group' => $group, 'php' => $phpVersion, 'arch' => $architecture, 'runs-on' => $runners[$os][$architecture]];
+            }
+        }
+    };
     foreach ($usedOperatingSystems as $group => $groupOperatingSystems) {
         foreach (array_intersect($operatingSystems, $groupOperatingSystems) as $os) {
             if ($group !== '' || !in_array($os, $operatingSystemsToSplit, true)) {
-                $result[] = ['distro' => $os, 'group' => $group, 'php' => '', 'runs-on' => $runners[$os]];
+                $addJobs($os, $group, '');
                 continue;
             }
             $osPHPVersions = array_values(array_unique($phpVersions[$os]));
             usort($osPHPVersions, static fn (string $a, string $b): int => version_compare($a, $b));
             foreach ($osPHPVersions as $phpVersion) {
-                $result[] = ['distro' => $os, 'group' => $group, 'php' => $phpVersion, 'runs-on' => $runners[$os]];
+                $addJobs($os, $group, $phpVersion);
             }
         }
     }
@@ -738,7 +813,7 @@ function main(array $argv): int
             }
             $operatingSystems = TestEnvironments::getOperatingSystems();
         } else {
-            $requestedTests = isQuickTestNeeded($commits) ? [new RequestedTest([QUICK_TEST_EXTENSION], [QUICK_TEST_PHP_VERSION], null, 'quick test')] : [];
+            $requestedTests = isQuickTestNeeded($commits) ? [new RequestedTest([QUICK_TEST_EXTENSION], [QUICK_TEST_PHP_VERSION], null, null, 'quick test')] : [];
             $operatingSystems = getQuickTestOperatingSystems();
         }
         $planned = [];
@@ -762,7 +837,7 @@ function main(array $argv): int
             throw new \RuntimeException('Too many jobs (' . count($jobs) . '): GitHub Actions supports up to ' . MAX_JOBS_PER_MATRIX . ' jobs per matrix');
         }
         // Not the operating systems: they may be many, and the size of an environment variable is limited
-        writeOutput('tests', array_map(static fn (array $test): array => ['extensions' => $test['extensions'], 'php' => $test['php'], 'zts' => $test['zts']] + ($test['options'] === [] ? [] : ['options' => $test['options']]) + ($test['group'] === '' ? [] : ['group' => $test['group']]), $tests));
+        writeOutput('tests', array_map(static fn (array $test): array => ['extensions' => $test['extensions'], 'php' => $test['php'], 'zts' => $test['zts']] + ($test['options'] === [] ? [] : ['options' => $test['options']]) + ($test['group'] === '' ? [] : ['group' => $test['group']]) + ($test['arch'] === null ? [] : ['arch' => $test['arch']]), $tests));
         writeOutput('jobs', $jobs);
     } catch (InvalidRequestException $x) {
         fwrite(STDERR, $x->getMessage() . "\n");

@@ -2,6 +2,8 @@
 
 namespace IPE\Dev;
 
+use IPE\Architecture;
+
 /**
  * The Docker images where install-php-extensions can be tested.
  *
@@ -66,8 +68,8 @@ final class DockerImages
     public static function getAll()
     {
         $result = [
-            new DockerImage('php:5.5-cli', 'jessie', '5.5', false, false),
-            new DockerImage('php:5.5-zts', 'jessie', '5.5', true, false),
+            new DockerImage('php:5.5-cli', 'jessie', '5.5', false, false, '', [], '', self::getArchitectures('jessie')),
+            new DockerImage('php:5.5-zts', 'jessie', '5.5', true, false, '', [], '', self::getArchitectures('jessie')),
         ];
         foreach (self::getOfficialImageDefinitions() as $phpVersion => $definition) {
             $rc = isset($definition['rc']) && $definition['rc'];
@@ -75,9 +77,9 @@ final class DockerImages
             // Since PHP 8.6 all the images are thread-safe, and there are no zts images
             $onlyZTS = version_compare($phpVersion, '8.6') >= 0;
             foreach ($definition['os'] as $os) {
-                $result[] = new DockerImage("php:{$phpVersion}" . ($rc ? '-rc' : '') . "-cli-{$os}", $os, $phpVersion, $onlyZTS, $rc);
+                $result[] = new DockerImage("php:{$phpVersion}" . ($rc ? '-rc' : '') . "-cli-{$os}", $os, $phpVersion, $onlyZTS, $rc, '', [], '', self::getArchitectures($os));
                 if (!$onlyZTS && !in_array($os, $withoutZTS, true)) {
-                    $result[] = new DockerImage("php:{$phpVersion}" . ($rc ? '-rc' : '') . "-zts-{$os}", $os, $phpVersion, true, $rc);
+                    $result[] = new DockerImage("php:{$phpVersion}" . ($rc ? '-rc' : '') . "-zts-{$os}", $os, $phpVersion, true, $rc, '', [], '', self::getArchitectures($os));
                 }
             }
         }
@@ -88,6 +90,18 @@ final class DockerImages
         });
 
         return $result;
+    }
+
+    /**
+     * The architectures of the official Docker PHP images: the ones of Debian jessie are not available for ARM64.
+     *
+     * @param non-empty-string $os
+     *
+     * @return non-empty-list<string>|null NULL for all the architectures we test
+     */
+    private static function getArchitectures($os)
+    {
+        return $os === 'jessie' ? [Architecture::X64] : null;
     }
 
     /**

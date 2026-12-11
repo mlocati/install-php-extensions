@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /*
- * Run the extension tests planned by scripts/ci-plan-extension-tests.php in the test environments of an operating system (Docker images, or PHP formulae of Homebrew installed on this macOS runner).
+ * Run the extension tests planned by scripts/ci-plan-extension-tests.php in the test environments of an operating system (Docker images, or PHP formulae of Homebrew installed on this macOS runner) that support the architecture of this machine.
  * Syntax: php scripts/ci-run-extension-tests.php <operating system> <path to install-php-extensions> [<group of the tests> [<PHP version>]]
  * The tests are read from the IPE_EXTENSION_TESTS environment variable.
  * If the IPE_EXTENSION_TESTS_RESULTS environment variable is set, the results are saved as JSON to that file once all the tests have been run.
@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace IPE\Scripts\CI\RunExtensionTests;
 
+use IPE\Architecture;
 use IPE\CLI\Argv;
 use IPE\Dev\DockerImage;
 use IPE\Dev\HomebrewFormula;
@@ -425,13 +426,32 @@ function runTest(string $description, TestEnvironment $environment, string $phar
 }
 
 /**
+ * The architecture of the machine that runs the tests.
+ *
+ * @throws \RuntimeException
+ *
+ * @return string one of the Architecture constants
+ */
+function getMachineArchitecture(): string
+{
+    $machine = php_uname('m');
+    $architecture = $machine === '' ? '' : new Architecture($machine)->getName();
+    if (!in_array($architecture, [Architecture::X64, Architecture::ARM64], true)) {
+        throw new \RuntimeException("Unsupported architecture of the machine: {$machine}");
+    }
+
+    return $architecture;
+}
+
+/**
  * @param string $phpVersion empty string for all
+ * @param string $architecture the architecture of the machine: the test environments that don't support it are skipped
  * @throws \JsonException
  * @throws \RuntimeException
  *
- * @return list<array{extensions: non-empty-list<non-empty-string>, options: list<string>, php: string, zts: bool, environment: TestEnvironment}> the tests of the group to be run on the operating system
+ * @return list<array{extensions: non-empty-list<non-empty-string>, options: list<string>, php: string, zts: bool, environment: TestEnvironment}> the tests of the group to be run on the operating system and the architecture
  */
-function getTests(string $os, string $group, string $phpVersion): array
+function getTests(string $os, string $group, string $phpVersion, string $architecture): array
 {
     $json = getenv('IPE_EXTENSION_TESTS');
     $data = json_decode(is_string($json) ? $json : '', true, 512, JSON_THROW_ON_ERROR);
@@ -452,14 +472,16 @@ function getTests(string $os, string $group, string $phpVersion): array
         $rawOptions = $test['options'] ?? [];
         $options = is_array($rawOptions) ? array_values(array_filter($rawOptions, is_string(...))) : [];
         $testGroup = $test['group'] ?? '';
-        if ($extensions === [] || $options !== $rawOptions || !is_string($testGroup)) {
+        $rawArchitectures = $test['arch'] ?? null;
+        $testArchitectures = is_array($rawArchitectures) ? array_values(array_filter($rawArchitectures, is_string(...))) : null;
+        if ($extensions === [] || $options !== $rawOptions || !is_string($testGroup) || $testArchitectures !== $rawArchitectures) {
             throw new \RuntimeException('Invalid test in IPE_EXTENSION_TESTS: ' . json_encode($test, JSON_THROW_ON_ERROR));
         }
         if ($testGroup !== $group || ($phpVersion !== '' && $test['php'] !== $phpVersion)) {
             continue;
         }
         foreach (TestEnvironments::find($test['php'], $test['zts']) as $environment) {
-            if ($environment->getOS() !== $os) {
+            if ($environment->getOS() !== $os || !in_array($architecture, TestEnvironments::getArchitecturesToTest($environment, $testArchitectures), true)) {
                 continue;
             }
             $result[] = ['extensions' => $extensions, 'options' => $options, 'php' => $test['php'], 'zts' => $test['zts'], 'environment' => $environment];
@@ -499,10 +521,12 @@ function main(array $argv): int
     $summary = [RESULT_PASSED => [], RESULT_FAILED => [], RESULT_SKIPPED => []];
     $results = [];
     try {
+        $architecture = getMachineArchitecture();
+        echo "### Architecture: {$architecture}\n";
         $extensionClasses = \IPE\createApp()->make(Extension\Registry::class)->getExtensionClasses();
         /** @var array<string, bool> $preparedEnvironments */
         $preparedEnvironments = [];
-        foreach (getTests($os, $group, $phpVersion) as $test) {
+        foreach (getTests($os, $group, $phpVersion, $architecture) as $test) {
             $description = implode(' ', $test['extensions'])
                 . ($test['options'] === [] ? '' : ' (' . implode(' ', $test['options']) . ')')
                 . " on PHP {$test['php']}" . ($test['zts'] ? ' (ZTS)' : '');
@@ -525,7 +549,7 @@ function main(array $argv): int
                 $result = RESULT_FAILED;
             }
             $summary[$result][] = "{$description} ({$environment})";
-            $results[] = ['extensions' => implode(' ', $test['extensions']), 'options' => $test['options'], 'php' => $test['php'], 'zts' => $test['zts'], 'environment' => $environment, 'result' => $result];
+            $results[] = ['extensions' => implode(' ', $test['extensions']), 'options' => $test['options'], 'php' => $test['php'], 'zts' => $test['zts'], 'environment' => $environment, 'architecture' => $architecture, 'result' => $result];
         }
         $resultsFile = getenv('IPE_EXTENSION_TESTS_RESULTS');
         if (is_string($resultsFile) && $resultsFile !== '' && file_put_contents($resultsFile, json_encode($results, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)) === false) {

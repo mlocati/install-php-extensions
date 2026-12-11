@@ -37,7 +37,23 @@ interface TestEnvironment
     public function getInstallationsPerExtension();
 
     /**
-     * @return non-empty-string the label of the GitHub Actions runner
+     * The architectures of the machines where the environment can be used.
+     *
+     * @return non-empty-list<string> a list of \IPE\Architecture::X64 and \IPE\Architecture::ARM64
      */
-    public function getRunsOn();
+    public function getArchitectures();
+
+    /**
+     * The architecture of the machines where the environment is used if the tests don't request one.
+     *
+     * @return string one of the values returned by getArchitectures()
+     */
+    public function getDefaultArchitecture();
+
+    /**
+     * @param string $architecture one of the values returned by getArchitectures()
+     *
+     * @return non-empty-string the label of the GitHub Actions runner with that architecture
+     */
+    public function getRunsOn($architecture);
 }
