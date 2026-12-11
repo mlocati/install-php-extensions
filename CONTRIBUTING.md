@@ -97,6 +97,7 @@ The distros whose names end with `-apk`, `-apt` or `-dnf` use the PHP packages o
 | `alpine3.22` | 8.1, 8.2, 8.3, 8.4, 8.5 |
 | `alpine3.23` | 8.2, 8.3, 8.4, 8.5, 8.6 |
 | `alpine3.24` | 8.2, 8.3, 8.4, 8.5, 8.6 |
+| `alpine3.25` | 8.2, 8.3, 8.4, 8.5, 8.6 |
 | `jessie` | 5.5, 5.6, 7.0, 7.1 |
 | `stretch` | 5.6, 7.0, 7.1, 7.2, 7.3 |
 | `buster` | 7.1, 7.2, 7.3, 7.4, 8.0, 8.1, 8.2 |
