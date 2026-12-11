@@ -63,6 +63,7 @@ final class v8js extends Extension\GitHubExtension implements
             'ubuntu20.04..22.04' => $reason,
             'alpine3.12..3.18' => $reason,
             // The code uses APIs that newer versions of V8 removed (like PropertyCallbackInfo::This())
+            'alpine3.25' => 'the version of the V8 library of this system is too recent',
             'macos' => 'the version of the V8 library of this system is too recent',
             'wolfilike' => "this system doesn't provide the V8 library",
         ];

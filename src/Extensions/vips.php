@@ -4,11 +4,13 @@ namespace IPE\Extensions;
 
 use IPE\Extension;
 use IPE\Option;
+use IPE\OS;
 use IPE\SystemDependencies;
 
 final class vips extends Extension implements
     Extension\AvailableOnPECL,
     Extension\DeclaresUnsupportedEnvironments,
+    Extension\ProvidesConfigureEnvironment,
     Extension\RequiresSystemDependencies
 {
     /**
@@ -90,5 +92,20 @@ final class vips extends Extension implements
     public function getRequiredSystemDependencies($version, Option\Values $options)
     {
         return [SystemDependencies\libvips::HANDLE];
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * @see \IPE\Extension\ProvidesConfigureEnvironment::getConfigureEnvironment()
+     */
+    public function getConfigureEnvironment(Extension\BuildContext $context)
+    {
+        // libvips 8.19 removed vips_snprintf(), still used by vips 1.0.13
+        if ($this->os instanceof OS\Alpine && $this->os->getNumericVersion() >= 325) {
+            return ['CPPFLAGS' => '-Dvips_snprintf=g_snprintf'];
+        }
+
+        return [];
     }
 }
