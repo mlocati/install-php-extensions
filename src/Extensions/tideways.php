@@ -5,10 +5,8 @@ namespace IPE\Extensions;
 use IPE\Architecture;
 use IPE\Exception;
 use IPE\Extension;
-use IPE\Option;
 use IPE\OS;
 use IPE\Service\JSON;
-use IPE\SystemDependencies\binutils;
 use IPE\SystemPackager;
 
 /**
@@ -16,8 +14,7 @@ use IPE\SystemPackager;
  */
 final class tideways extends Extension\PrecompiledExtension implements
     Extension\DeclaresUnsupportedEnvironments,
-    Extension\ProvidesSystemPackageNames,
-    Extension\RequiresSystemDependencies
+    Extension\ProvidesSystemPackageNames
 {
     /**
      * @public
@@ -81,17 +78,6 @@ final class tideways extends Extension\PrecompiledExtension implements
         return [
             'tideways',
         ];
-    }
-
-    /**
-     * {@inheritdoc}
-     *
-     * @see \IPE\Extension\RequiresSystemDependencies::getRequiredSystemDependencies()
-     */
-    public function getRequiredSystemDependencies($version, Option\Values $options)
-    {
-        // The module is published with its debug symbols
-        return [binutils::HANDLE];
     }
 
     /**

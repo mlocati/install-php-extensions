@@ -139,8 +139,7 @@ final class relay extends Extension\PrecompiledExtension implements
      */
     public function getRequiredSystemDependencies($version, Option\Values $options)
     {
-        // The module is published with its debug symbols
-        $result = [SystemDependencies\binutils::HANDLE];
+        $result = [];
         // The builds for Alpine, for the RHEL-like systems and for macOS link to these libraries
         if ($this->os instanceof OS\Alpine) {
             $result[] = SystemDependencies\liblz4::HANDLE;

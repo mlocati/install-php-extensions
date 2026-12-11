@@ -332,7 +332,7 @@ final class PrecompiledExtensionsTest extends TestCase
         self::assertMatchesRegularExpression('#-php8\.4-el9-[\w-]+\.tar\.gz$#', (new Extensions\relay(self::createPHP(), self::createOS(OS\AmazonLinux::class, 2023), $downloader))->getBinaryArchiveURL('2.0'));
         self::assertMatchesRegularExpression('#-php8\.4-el10-[\w-]+\.tar\.gz$#', (new Extensions\relay(self::createPHP(), self::createOS(OS\Fedora::class, 44), $downloader))->getBinaryArchiveURL('2.0'));
         self::assertSame(
-            [SystemDependencies\binutils::HANDLE, SystemDependencies\libopenssl::HANDLE],
+            [SystemDependencies\libopenssl::HANDLE],
             (new Extensions\relay(self::createPHP(), self::createOS(OS\AlmaLinux::class, 9), $downloader))->getRequiredSystemDependencies('', new Values())
         );
         $fs = self::createFilesystem(['/src/relay-pkg.so', '/src/relay-zts.so']);
@@ -349,13 +349,13 @@ final class PrecompiledExtensionsTest extends TestCase
         self::assertSame('0.62.0', $extension->getExtensionVersionFromComposerVersion('v0.62.0'));
         self::assertSame('0.50.2', $extension->getExtensionVersionFromComposerVersion('v0.50.2.1'));
         self::assertSame('', $extension->getExtensionVersionFromComposerVersion('dev-main'));
-        self::assertSame([SystemDependencies\binutils::HANDLE], $extension->getRequiredSystemDependencies('', new Values()));
+        self::assertSame([], $extension->getRequiredSystemDependencies('', new Values()));
         self::assertSame(
-            [SystemDependencies\binutils::HANDLE, SystemDependencies\liblz4::HANDLE, SystemDependencies\libzstd::HANDLE],
+            [SystemDependencies\liblz4::HANDLE, SystemDependencies\libzstd::HANDLE],
             (new Extensions\relay(self::createPHP(), self::createOS(OS\Alpine::class, 316), $downloader))->getRequiredSystemDependencies('', new Values())
         );
         self::assertSame(
-            [SystemDependencies\binutils::HANDLE, SystemDependencies\liblz4::HANDLE, SystemDependencies\libzstd::HANDLE, SystemDependencies\libopenssl::HANDLE],
+            [SystemDependencies\liblz4::HANDLE, SystemDependencies\libzstd::HANDLE, SystemDependencies\libopenssl::HANDLE],
             (new Extensions\relay(self::createPHP(), self::createOS(OS\Alpine::class, 317), $downloader))->getRequiredSystemDependencies('', new Values())
         );
         $fs = self::createFilesystem(['/src/relay.ini']);
@@ -507,7 +507,7 @@ final class PrecompiledExtensionsTest extends TestCase
         self::assertSame('https://builds.r2.relay.so/v0.62.0/relay-v0.62.0-php8.4-darwin-arm64.tar.gz', $extension->getBinaryArchiveURL(''));
         self::assertSame('/src/relay.so', $extension->findBinaryModule('/src', ''));
         self::assertSame(
-            [SystemDependencies\binutils::HANDLE, SystemDependencies\libopenssl::HANDLE, SystemDependencies\libhiredis::HANDLE, SystemDependencies\libck::HANDLE],
+            [SystemDependencies\libopenssl::HANDLE, SystemDependencies\libhiredis::HANDLE, SystemDependencies\libck::HANDLE],
             $extension->getRequiredSystemDependencies('', new Values())
         );
         $extension->postProcessBinaryModule('/ext/relay.so');

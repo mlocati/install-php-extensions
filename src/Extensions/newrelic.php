@@ -11,7 +11,6 @@ use IPE\Filesystem\Downloader;
 use IPE\Option;
 use IPE\OS;
 use IPE\PHPInfo;
-use IPE\SystemDependencies\binutils;
 
 /**
  * @see https://docs.newrelic.com/docs/apm/agents/php-agent/getting-started/php-agent-compatibility-requirements/
@@ -21,8 +20,7 @@ final class newrelic extends Extension implements
     Extension\DeclaresDefaultVersion,
     Extension\DeclaresOptions,
     Extension\DeclaresThreadSafetySupport,
-    Extension\DeclaresUnsupportedEnvironments,
-    Extension\RequiresSystemDependencies
+    Extension\DeclaresUnsupportedEnvironments
 {
     /**
      * @var \IPE\Logger
@@ -144,17 +142,6 @@ final class newrelic extends Extension implements
             new Option\CustomOption(self::OPTION_INSTALL_DAEMON, 'Also install the New Relic daemon', false),
             new Option\CustomOption(self::OPTION_KEEP_LOG, 'Keep the log file of the New Relic installer', false),
         ];
-    }
-
-    /**
-     * {@inheritdoc}
-     *
-     * @see \IPE\Extension\RequiresSystemDependencies::getRequiredSystemDependencies()
-     */
-    public function getRequiredSystemDependencies($version, Option\Values $options)
-    {
-        // The module is published with its debug symbols
-        return [binutils::HANDLE];
     }
 
     /**

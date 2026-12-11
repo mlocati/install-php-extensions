@@ -33,12 +33,28 @@ final class BinaryInstaller
      */
     private $buildOptions;
 
-    public function __construct(PHPInfo $php, Filesystem $fs, BuildTools $buildTools, BuildOptions $buildOptions)
+    /**
+     * @var \IPE\Logger
+     */
+    private $logger;
+
+    public function __construct(PHPInfo $php, Filesystem $fs, BuildTools $buildTools, BuildOptions $buildOptions, \IPE\Logger $logger)
     {
         $this->php = $php;
         $this->fs = $fs;
         $this->buildTools = $buildTools;
         $this->buildOptions = $buildOptions;
+        $this->logger = $logger;
+    }
+
+    /**
+     * Check if the debug symbols are removed from the modules (so the strip command is needed).
+     *
+     * @return bool
+     */
+    public function stripsModules()
+    {
+        return $this->buildOptions->getType() === BuildOptions::TYPE_OPTIMIZED;
     }
 
     /**
@@ -106,7 +122,7 @@ final class BinaryInstaller
     }
 
     /**
-     * Extensions published with their debug symbols require the strip command: if it's missing, the others have nothing to remove.
+     * Remove the debug symbols from the module, to reduce its size.
      *
      * @param non-empty-string $modulePath
      * @param non-empty-string $workingDirectory
@@ -117,8 +133,14 @@ final class BinaryInstaller
      */
     private function stripSymbols($modulePath, $workingDirectory)
     {
-        if ($this->buildOptions->getType() === BuildOptions::TYPE_OPTIMIZED && $this->buildTools->getStrip() !== '' && $this->fs->isFile($modulePath)) {
-            $this->buildTools->stripModule($modulePath, $workingDirectory);
+        if (!$this->stripsModules() || !$this->fs->isFile($modulePath)) {
+            return;
         }
+        if ($this->buildTools->getStrip() === '') {
+            $this->logger->warning('The strip command is not available: the debug symbols will be kept in the module');
+
+            return;
+        }
+        $this->buildTools->stripModule($modulePath, $workingDirectory);
     }
 }

@@ -30,7 +30,7 @@ final class BinaryInstallerTest extends TestCase
         $php = M::mock(PHPInfo::class);
         $php->shouldReceive('getExtensionDir')->andReturn('/ext');
 
-        return new BinaryInstaller($php, $fs, self::createBuildTools($php, $fs, $os), (new BuildOptions())->withType($buildType));
+        return new BinaryInstaller($php, $fs, self::createBuildTools($php, $fs, $os), (new BuildOptions())->withType($buildType), new \IPE\Logger());
     }
 
     /**

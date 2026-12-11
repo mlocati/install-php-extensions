@@ -22,6 +22,7 @@ use IPE\Option\Values;
 use IPE\OS;
 use IPE\PHPInfo;
 use IPE\Service\PHPSystemPackage;
+use IPE\SystemDependencies;
 use IPE\SystemDependency\Registry;
 use IPE\SystemPackager\Package;
 use IPE\Test\Support\DependencyInstallerTest\FakePackager;
@@ -81,13 +82,14 @@ final class ExtensionsInstallerTest extends TestCase
 
     /**
      * @param \IPE\SystemPackager\Package|null $phpPackage the system package that installed PHP
+     * @param string $buildType
      *
      * @return \IPE\Installer\ExtensionsInstaller
      */
-    private function createInstaller(Filesystem $fs, $phpPackage = null)
+    private function createInstaller(Filesystem $fs, $phpPackage = null, $buildType = BuildOptions::TYPE_OPTIMIZED)
     {
         $expansions = [];
-        foreach (['libfake', 'libfake-dev', 'fake-tool-pkg', 'autoconf', 'gcc'] as $package) {
+        foreach (['libfake', 'libfake-dev', 'fake-tool-pkg', 'autoconf', 'gcc', 'binutils'] as $package) {
             $expansions[$package] = [$package];
         }
         $expansions['php8.4-dev=8.4.27-1~deb13u1'] = ['php8.4-dev'];
@@ -106,8 +108,9 @@ final class ExtensionsInstallerTest extends TestCase
         $registry->registerDependency($this->tool);
         $registry->registerDependency(new FakeLibrary($this->php, $os, new Values()));
         $registry->registerDependency(new FakeThirdPartyLibrary($this->php, $os, new Values()));
+        $registry->registerDependency(new SystemDependencies\binutils($this->php, $os, new Values()));
         $buildTools = self::createBuildTools($this->php, $fs);
-        $buildOptions = new BuildOptions();
+        $buildOptions = (new BuildOptions())->withType($buildType);
         $this->resolver = M::mock(Extension\Asked\Resolver::class);
 
         return new ExtensionsInstaller(
@@ -115,7 +118,7 @@ final class ExtensionsInstallerTest extends TestCase
             $this->php,
             $registry,
             new Compiler($buildTools, $buildOptions, $this->php, $fs, new ZendExtensionDetector($fs, new \IPE\Logger()), new \IPE\Logger()),
-            new BinaryInstaller($this->php, $fs, $buildTools, $buildOptions),
+            new BinaryInstaller($this->php, $fs, $buildTools, $buildOptions, new \IPE\Logger()),
             new VendorArchivePreparer(M::mock(Filesystem\ArchiveExtractor::class), $fs, new BuildOptions()),
             new Enabler($this->php, $fs, new \IPE\Logger(), new Enabler\Options()),
             $this->resolver,
@@ -165,10 +168,22 @@ final class ExtensionsInstallerTest extends TestCase
         $fs->shouldReceive('run')->andReturn([0, "[PHP Modules]\nvendor\n"]);
         $installer = $this->createInstaller($fs);
         $installer->install([self::createResolvedVendorInstaller()], new State($this->php, $fs));
-        self::assertSame(['fake-tool-pkg'], $this->packager->installed);
+        self::assertSame(['fake-tool-pkg', 'binutils'], $this->packager->installed);
         self::assertSame(['install', 'finalize'], $this->tool->log);
-        self::assertContains('remove fake-tool-pkg', $this->packager->log);
+        self::assertContains('remove fake-tool-pkg binutils', $this->packager->log);
         self::assertContains('delete-cache', $this->packager->log);
+    }
+
+    /**
+     * @return void
+     */
+    public function testBinaryExtensionKeepingTheSymbolsDoesNotNeedStrip()
+    {
+        $fs = $this->createFilesystem();
+        $fs->shouldReceive('run')->andReturn([0, "[PHP Modules]\nvendor\n"]);
+        $installer = $this->createInstaller($fs, null, BuildOptions::TYPE_WITH_SYMBOLS);
+        $installer->install([self::createResolvedVendorInstaller()], new State($this->php, $fs));
+        self::assertSame(['fake-tool-pkg'], $this->packager->installed);
     }
 
     /**
@@ -184,7 +199,7 @@ final class ExtensionsInstallerTest extends TestCase
         try {
             $state = new State($this->php, $fs);
             $installer->install([self::createResolvedVendorInstaller()], $state);
-            self::assertContains('build-environment fake-tool-pkg', $this->packager->log);
+            self::assertContains('build-environment fake-tool-pkg binutils', $this->packager->log);
             self::assertSame('-Iuser -Ifake', getenv('IPE_TEST_BUILD_FLAGS'));
             $state->shutdown(new \IPE\Logger());
             self::assertSame('-Iuser', getenv('IPE_TEST_BUILD_FLAGS'));
@@ -207,7 +222,7 @@ final class ExtensionsInstallerTest extends TestCase
             self::assertSame('Failed', $x->getMessage());
         }
         self::assertSame(['install'], $this->tool->log);
-        self::assertContains('remove fake-tool-pkg', $this->packager->log);
+        self::assertContains('remove fake-tool-pkg binutils', $this->packager->log);
         self::assertNotContains('delete-cache', $this->packager->log);
     }
 
@@ -490,7 +505,7 @@ final class ExtensionsInstallerTest extends TestCase
         self::assertNull($installed->isZendExtension());
         self::assertSame(['/app-ini/20-vendor.ini' => false], $installed->getIniFiles());
         self::assertSame(['vendor'], $installed->getLoadedModules());
-        self::assertSame(['fake-tool-pkg'], $report->getSystemPackages()->getVolatile());
+        self::assertSame(['fake-tool-pkg', 'binutils'], $report->getSystemPackages()->getVolatile());
     }
 
     /**

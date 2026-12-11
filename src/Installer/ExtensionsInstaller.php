@@ -290,6 +290,9 @@ final class ExtensionsInstaller
                     $result[] = "lib-{$library}";
                 }
             }
+            if ($resolvedExtension->getOrigin() === Resolved::ORIGIN_BINARY && $this->binaryInstaller->stripsModules()) {
+                $result[] = SystemDependencies\binutils::HANDLE;
+            }
         }
         if ($this->gitSubmodules->isGitNeeded($resolvedExtensions)) {
             $result[] = SystemDependencies\git::HANDLE;
