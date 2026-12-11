@@ -59,7 +59,7 @@ final class relay extends Extension\PrecompiledExtension implements
         return [
             'alpine3.10..3.16-zts' => $noBuild,
             'alpine3.17-zts' => $noCK,
-            'alpine3.22..3.24-zts' => $noHiredis,
+            'alpine3.22..3.25-zts' => $noHiredis,
             'debian10..11-zts' => $noBuild,
             'debian12-zts' => $noHiredis,
             'amzn2023-zts' => $noCK,

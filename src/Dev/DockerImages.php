@@ -33,6 +33,7 @@ final class DockerImages
             'alpine3.22',
             'alpine3.23',
             'alpine3.24',
+            'alpine3.25',
             'jessie',
             'stretch',
             'buster',
@@ -297,22 +298,22 @@ final class DockerImages
                 'os' => ['alpine3.14', 'alpine3.15', 'alpine3.16', 'alpine3.17', 'alpine3.18', 'alpine3.19', 'alpine3.20', 'alpine3.21', 'alpine3.22', 'buster', 'bullseye', 'bookworm', 'trixie'],
             ],
             '8.2' => [
-                'os' => ['alpine3.16', 'alpine3.17', 'alpine3.18', 'alpine3.19', 'alpine3.20', 'alpine3.21', 'alpine3.22', 'alpine3.23', 'alpine3.24', 'buster', 'bullseye', 'bookworm', 'trixie'],
+                'os' => ['alpine3.16', 'alpine3.17', 'alpine3.18', 'alpine3.19', 'alpine3.20', 'alpine3.21', 'alpine3.22', 'alpine3.23', 'alpine3.24', 'alpine3.25', 'buster', 'bullseye', 'bookworm', 'trixie'],
             ],
             '8.3' => [
-                'os' => ['alpine3.18', 'alpine3.19', 'alpine3.20', 'alpine3.21', 'alpine3.22', 'alpine3.23', 'alpine3.24', 'bullseye', 'bookworm', 'trixie'],
+                'os' => ['alpine3.18', 'alpine3.19', 'alpine3.20', 'alpine3.21', 'alpine3.22', 'alpine3.23', 'alpine3.24', 'alpine3.25', 'bullseye', 'bookworm', 'trixie'],
                 'abandoned' => ['alpine3.17'],
             ],
             '8.4' => [
-                'os' => ['alpine3.20', 'alpine3.21', 'alpine3.22', 'alpine3.23', 'alpine3.24', 'bullseye', 'bookworm', 'trixie'],
+                'os' => ['alpine3.20', 'alpine3.21', 'alpine3.22', 'alpine3.23', 'alpine3.24', 'alpine3.25', 'bullseye', 'bookworm', 'trixie'],
                 'abandoned' => ['alpine3.19'],
             ],
             '8.5' => [
-                'os' => ['alpine3.22', 'alpine3.23', 'alpine3.24', 'bookworm', 'trixie'],
+                'os' => ['alpine3.22', 'alpine3.23', 'alpine3.24', 'alpine3.25', 'bookworm', 'trixie'],
                 'abandoned' => ['alpine3.21'],
             ],
             '8.6' => [
-                'os' => ['alpine3.23', 'alpine3.24', 'bookworm', 'trixie'],
+                'os' => ['alpine3.23', 'alpine3.24', 'alpine3.25', 'bookworm', 'trixie'],
             ],
         ];
     }
