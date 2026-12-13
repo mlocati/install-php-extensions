@@ -91,11 +91,13 @@ final class HomebrewFormula implements TestEnvironment
     /**
      * {@inheritdoc}
      *
+     * Homebrew doesn't support macOS on Intel anymore (it doesn't provide its bottles, so PHP must be compiled from source).
+     *
      * @see \IPE\Dev\TestEnvironment::getArchitectures()
      */
     public function getArchitectures()
     {
-        return [Architecture::X64, Architecture::ARM64];
+        return [Architecture::ARM64];
     }
 
     /**
@@ -115,6 +117,6 @@ final class HomebrewFormula implements TestEnvironment
      */
     public function getRunsOn($architecture)
     {
-        return $architecture === Architecture::X64 ? 'macos-15-intel' : 'macos-latest';
+        return 'macos-latest';
     }
 }

@@ -37,7 +37,7 @@ final class TestEnvironmentsTest extends TestCase
             $keys[] = $os . ' ' . $environment->getName();
         }
         self::assertSame(array_values(array_unique($keys)), $keys);
-        self::assertSame('macos-15-intel', $runners[HomebrewFormula::OS][Architecture::X64]);
+        self::assertArrayNotHasKey(Architecture::X64, $runners[HomebrewFormula::OS]);
         self::assertSame('macos-latest', $runners[HomebrewFormula::OS][Architecture::ARM64]);
         self::assertSame('ubuntu-latest', $runners['trixie'][Architecture::X64]);
         self::assertSame('ubuntu-24.04-arm', $runners['trixie'][Architecture::ARM64]);
@@ -51,7 +51,7 @@ final class TestEnvironmentsTest extends TestCase
         $withoutARM64 = [];
         foreach (TestEnvironments::getAll() as $environment) {
             $architectures = $environment->getArchitectures();
-            self::assertContains(Architecture::X64, $architectures, $environment->getName());
+            self::assertContains($environment->getOS() === HomebrewFormula::OS ? Architecture::ARM64 : Architecture::X64, $architectures, $environment->getName());
             self::assertSame([], array_diff($architectures, [Architecture::X64, Architecture::ARM64]), $environment->getName());
             self::assertSame(array_values(array_unique($architectures)), $architectures, $environment->getName());
             self::assertContains($environment->getDefaultArchitecture(), $architectures, $environment->getName());
@@ -102,7 +102,8 @@ final class TestEnvironmentsTest extends TestCase
         self::assertSame([Architecture::X64], TestEnvironments::getArchitecturesToTest($trixie, null));
         self::assertSame([Architecture::ARM64], TestEnvironments::getArchitecturesToTest($macos, null));
         self::assertSame([Architecture::ARM64], TestEnvironments::getArchitecturesToTest($trixie, [Architecture::ARM64]));
-        self::assertSame([Architecture::X64], TestEnvironments::getArchitecturesToTest($macos, [Architecture::X64]));
+        self::assertSame([], TestEnvironments::getArchitecturesToTest($macos, [Architecture::X64]));
+        self::assertSame([Architecture::ARM64], TestEnvironments::getArchitecturesToTest($macos, [Architecture::X64, Architecture::ARM64]));
         self::assertSame([Architecture::X64, Architecture::ARM64], TestEnvironments::getArchitecturesToTest($trixie, [Architecture::ARM64, Architecture::X64]));
         self::assertSame([Architecture::X64], TestEnvironments::getArchitecturesToTest($jessie, [Architecture::X64, Architecture::ARM64]));
         self::assertSame([], TestEnvironments::getArchitecturesToTest($jessie, [Architecture::ARM64]));
