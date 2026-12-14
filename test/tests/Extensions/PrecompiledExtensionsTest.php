@@ -650,6 +650,7 @@ final class PrecompiledExtensionsTest extends TestCase
         foreach ([new Values(), new Values([], [Extensions\ddtrace::OPTION_APPSEC => true, Extensions\ddtrace::OPTION_PROFILING => true])] as $options) {
             $handles = $ddtrace->getRequiredSystemDependencies('', $options);
             self::assertContains(\IPE\SystemDependencies\libgcc::HANDLE, $handles);
+            self::assertContains(\IPE\SystemDependencies\binutils::HANDLE, $handles);
             self::assertNotContains(\IPE\SystemDependencies\libstdcxx::HANDLE, $handles);
         }
     }

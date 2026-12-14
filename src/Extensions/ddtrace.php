@@ -135,8 +135,10 @@ final class ddtrace extends Extension implements
      */
     public function getRequiredSystemDependencies($version, Option\Values $options)
     {
+        // The module is published with its debug symbols.
         // The installer uses find, gzip and tar, it requires libcurl, and it downloads with curl if PHP has neither curl nor openssl
         return [
+            SystemDependencies\binutils::HANDLE,
             SystemDependencies\curl::HANDLE,
             SystemDependencies\findutils::HANDLE,
             SystemDependencies\gzip::HANDLE,
