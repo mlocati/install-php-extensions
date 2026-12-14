@@ -11,6 +11,7 @@ final class imagick extends Extension implements
     Extension\AvailableOnPECL,
     Extension\DeclaresConflicts,
     Extension\DeclaresDefaultVersion,
+    Extension\PatchesSourceCode,
     Extension\RequiresSystemDependencies,
     Extension\RequiresSystemDependenciesWithSystemPackage
 {
@@ -98,6 +99,25 @@ final class imagick extends Extension implements
     public function getRequiredSystemDependencies($version, Option\Values $options)
     {
         return [SystemDependencies\libimagemagick::HANDLE];
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * @see \IPE\Extension\PatchesSourceCode::patchSourceCode()
+     */
+    public function patchSourceCode(Extension\BuildContext $context)
+    {
+        // Up to 3.8.1, php_imagick.h defines the version as @PACKAGE_VERSION@: the PECL archives replace it, the GitHub archives (used by Packagist) don't
+        $fs = $this->os->getFilesystem();
+        $file = "{$context->getSourceDirectory()}/php_imagick.h";
+        if (!$fs->isFile($file)) {
+            return;
+        }
+        $code = $fs->readFile($file);
+        if (strpos($code, '@PACKAGE_VERSION@') !== false) {
+            $fs->writeFile($file, str_replace('@PACKAGE_VERSION@', $context->getVersion(), $code));
+        }
     }
 
     /**
