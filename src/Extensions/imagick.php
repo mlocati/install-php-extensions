@@ -11,7 +11,8 @@ final class imagick extends Extension implements
     Extension\AvailableOnPECL,
     Extension\DeclaresConflicts,
     Extension\DeclaresDefaultVersion,
-    Extension\RequiresSystemDependencies
+    Extension\RequiresSystemDependencies,
+    Extension\RequiresSystemDependenciesWithSystemPackage
 {
     /**
      * @public
@@ -107,5 +108,16 @@ final class imagick extends Extension implements
     public function getConflictingExtensions($version, $options = null)
     {
         return [gmagick::HANDLE => 'imagick refuses to be loaded together with gmagick'];
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * @see \IPE\Extension\RequiresSystemDependenciesWithSystemPackage::getSystemDependenciesWithSystemPackage()
+     */
+    public function getSystemDependenciesWithSystemPackage()
+    {
+        // The packages of Debian, Ubuntu and Alpine don't install the ImageMagick modules for some formats (like SVG, and JPEG and TIFF on Alpine)
+        return [SystemDependencies\libimagemagick::HANDLE];
     }
 }

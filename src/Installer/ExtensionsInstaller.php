@@ -275,17 +275,23 @@ final class ExtensionsInstaller
      * @throws \IPE\Exception\UnsupportedOS
      * @throws \IPE\Exception\SystemPackager
      *
-     * @return array{list<non-empty-string>, list<non-empty-string>} the handles needed to build and install the extensions, and the handles of the libraries needed only by the modules that are not compiled
+     * @return array{list<non-empty-string>, list<non-empty-string>} the handles needed to build and install the extensions, and the handles of the libraries needed only by the modules that are not compiled (and by the system packages of the extensions)
      */
     private function collectDependencyHandles(array $resolvedExtensions)
     {
         $build = [];
         $runtime = [];
         foreach ($resolvedExtensions as $resolvedExtension) {
-            if (in_array($resolvedExtension->getOrigin(), [Resolved::ORIGIN_DISABLED, Resolved::ORIGIN_SYSTEM_PACKAGE], true)) {
+            $knownExtension = $resolvedExtension->getKnownExtension();
+            if ($resolvedExtension->getOrigin() === Resolved::ORIGIN_SYSTEM_PACKAGE) {
+                if ($knownExtension instanceof Extension\RequiresSystemDependenciesWithSystemPackage) {
+                    $runtime = array_merge($runtime, $knownExtension->getSystemDependenciesWithSystemPackage());
+                }
                 continue;
             }
-            $knownExtension = $resolvedExtension->getKnownExtension();
+            if ($resolvedExtension->getOrigin() === Resolved::ORIGIN_DISABLED) {
+                continue;
+            }
             $handles = [];
             if ($knownExtension instanceof Extension\RequiresSystemDependencies) {
                 $handles = $knownExtension->getRequiredSystemDependencies($resolvedExtension->getVersion(), $resolvedExtension->getOptionValues());

@@ -505,6 +505,35 @@ final class ExtensionsInstallerTest extends TestCase
     /**
      * @return void
      */
+    public function testSystemPackageWithTheRuntimePackagesOfLibraries()
+    {
+        $iniFile = '/ini/20-fake.ini';
+        $this->writtenFiles[$iniFile] = "extension=fake.so\n";
+        $fs = $this->createFilesystem();
+        $fs->shouldReceive('isFile')->andReturn(true);
+        $fs->shouldReceive('isDirectory')->andReturn(true);
+        $fs->shouldReceive('listDirectoryContents')->andReturnUsing(static function ($path) {
+            return $path === '/ini' ? ['20-fake.ini'] : [];
+        });
+        $fs->shouldReceive('run')->andReturn([0, "[PHP Modules]\nCore\nfake\n"]);
+        $installer = $this->createInstaller($fs, new Package('php8.4-cli', '8.4.27-1~deb13u1', 'php8.4'));
+        $this->packager->expansions['php8.4-fake=8.4.27-1~deb13u1'] = ['php8.4-fake'];
+        $extension = M::mock(Extension::class . ', ' . Extension\RequiresSystemDependencies::class . ', ' . Extension\RequiresSystemDependenciesWithSystemPackage::class);
+        $extension->shouldReceive('getHandle')->andReturn('fake');
+        $extension->shouldReceive('getInstalledNames')->andReturn(['fake']);
+        $extension->shouldNotReceive('getRequiredSystemDependencies');
+        $extension->shouldReceive('getSystemDependenciesWithSystemPackage')->andReturn([FakeLibrary::getHandle()]);
+        $installer->install([new Resolved($extension, 'php8.4-fake=8.4.27-1~deb13u1', '8.4.27', Resolved::ORIGIN_SYSTEM_PACKAGE)], new State($this->php, $fs));
+        // The library requires the tool, which is removed at the end; the development files of the library are not needed
+        self::assertEqualsCanonicalizing(['libfake', 'fake-tool-pkg', 'php8.4-fake'], $this->packager->installed);
+        self::assertContains('remove fake-tool-pkg', $this->packager->log);
+        self::assertNotContains('remove libfake', $this->packager->log);
+        self::assertNotContains('remove php8.4-fake', $this->packager->log);
+    }
+
+    /**
+     * @return void
+     */
     public function testFilesCreatedByTheInstallerOfTheVendor()
     {
         $fs = $this->createFilesystem();
