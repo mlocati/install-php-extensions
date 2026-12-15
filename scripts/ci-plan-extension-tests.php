@@ -419,7 +419,7 @@ function isQuickTestNeeded(?array $commits): bool
 }
 
 /**
- * The most recent Alpine and Debian of the official Docker PHP images, and macOS.
+ * The most recent Alpine and Debian of the official Docker PHP images (not macOS: its runners are often not available).
  *
  * @return list<string>
  */
@@ -430,7 +430,7 @@ function getQuickTestOperatingSystems(): array
     $alpine = array_values(array_filter($all, static fn (string $os): bool => str_starts_with($os, 'alpine')));
     $debian = array_values(array_diff($all, $alpine));
 
-    return [$alpine[count($alpine) - 1], $debian[count($debian) - 1], HomebrewFormula::OS];
+    return [$alpine[count($alpine) - 1], $debian[count($debian) - 1]];
 }
 
 /**
