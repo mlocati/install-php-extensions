@@ -522,7 +522,7 @@ final class ExtensionsInstallerTest extends TestCase
         $extension->shouldReceive('getHandle')->andReturn('fake');
         $extension->shouldReceive('getInstalledNames')->andReturn(['fake']);
         $extension->shouldNotReceive('getRequiredSystemDependencies');
-        $extension->shouldReceive('getSystemDependenciesWithSystemPackage')->andReturn([FakeLibrary::getHandle()]);
+        $extension->shouldReceive('getSystemDependenciesWithSystemPackage')->with('php8.4-fake=8.4.27-1~deb13u1')->andReturn([FakeLibrary::getHandle()]);
         $installer->install([new Resolved($extension, 'php8.4-fake=8.4.27-1~deb13u1', '8.4.27', Resolved::ORIGIN_SYSTEM_PACKAGE)], new State($this->php, $fs));
         // The library requires the tool, which is removed at the end; the development files of the library are not needed
         self::assertEqualsCanonicalizing(['libfake', 'fake-tool-pkg', 'php8.4-fake'], $this->packager->installed);

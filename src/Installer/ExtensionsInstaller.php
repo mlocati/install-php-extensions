@@ -285,7 +285,7 @@ final class ExtensionsInstaller
             $knownExtension = $resolvedExtension->getKnownExtension();
             if ($resolvedExtension->getOrigin() === Resolved::ORIGIN_SYSTEM_PACKAGE) {
                 if ($knownExtension instanceof Extension\RequiresSystemDependenciesWithSystemPackage) {
-                    $runtime = array_merge($runtime, $knownExtension->getSystemDependenciesWithSystemPackage());
+                    $runtime = array_merge($runtime, $knownExtension->getSystemDependenciesWithSystemPackage($resolvedExtension->getPath()));
                 }
                 continue;
             }

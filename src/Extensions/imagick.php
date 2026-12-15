@@ -4,6 +4,7 @@ namespace IPE\Extensions;
 
 use IPE\Extension;
 use IPE\Option;
+use IPE\OS;
 use IPE\SystemDependencies;
 
 final class imagick extends Extension implements
@@ -115,8 +116,17 @@ final class imagick extends Extension implements
      *
      * @see \IPE\Extension\RequiresSystemDependenciesWithSystemPackage::getSystemDependenciesWithSystemPackage()
      */
-    public function getSystemDependenciesWithSystemPackage()
+    public function getSystemDependenciesWithSystemPackage($packageInstallArgument)
     {
+        // On Enterprise Linux 8 and 9, the imagick packages of Remi use its ImageMagick 7 (ImageMagick7-libs), not the ImageMagick 6 of EPEL (ImageMagick-libs)
+        if ($this->os instanceof OS\Posix\RHELLike\EnterpriseLinux && $this->os->getNumericVersion() <= 9) {
+            $packager = $this->os->getSystemPackager();
+            $newPackages = $packager->expandPackageList([$packageInstallArgument]);
+            if (isset($newPackages['ImageMagick7-libs']) || (!isset($newPackages['ImageMagick-libs']) && in_array('ImageMagick7-libs', $packager->listInstalledPackages(), true))) {
+                return [SystemDependencies\libimagemagick7::HANDLE];
+            }
+        }
+
         // The packages of Debian, Ubuntu and Alpine don't install the ImageMagick modules for some formats (like SVG, and JPEG and TIFF on Alpine)
         return [SystemDependencies\libimagemagick::HANDLE];
     }

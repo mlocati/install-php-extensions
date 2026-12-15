@@ -123,8 +123,9 @@ final class libimagemagick extends SystemDependency
             );
         }
         if ($this->os instanceof OS\MacOS) {
+            // ImageMagick reads PDF, PS and EPS with the gs program, and the imagemagick formula doesn't depend on ghostscript
             return new Packages(
-                ['imagemagick']
+                ['imagemagick', 'ghostscript']
             );
         }
 
