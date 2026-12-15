@@ -4,6 +4,7 @@ namespace IPE\Extensions;
 
 use IPE\Extension;
 use IPE\Option;
+use IPE\OS;
 use IPE\SystemDependencies;
 
 final class imagick extends Extension implements
@@ -12,6 +13,7 @@ final class imagick extends Extension implements
     Extension\DeclaresConflicts,
     Extension\DeclaresDefaultVersion,
     Extension\PatchesSourceCode,
+    Extension\ProvidesConfigureArguments,
     Extension\RequiresSystemDependencies,
     Extension\RequiresSystemDependenciesWithSystemPackage
 {
@@ -118,6 +120,22 @@ final class imagick extends Extension implements
         if (strpos($code, '@PACKAGE_VERSION@') !== false) {
             $fs->writeFile($file, str_replace('@PACKAGE_VERSION@', $context->getVersion(), $code));
         }
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * On macOS, configure wouldn't find imagemagick-full (it's keg-only), or it would find imagemagick.
+     *
+     * @see \IPE\Extension\ProvidesConfigureArguments::getConfigureArguments()
+     */
+    public function getConfigureArguments(Extension\BuildContext $context)
+    {
+        if ($this->os instanceof OS\MacOS) {
+            return ['--with-imagick=' . $this->os->getSystemPackager()->getFormulaPrefix('imagemagick-full')];
+        }
+
+        return [];
     }
 
     /**

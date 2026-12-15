@@ -112,8 +112,9 @@ final class libimagemagick extends SystemDependency
             );
         }
         if ($this->os instanceof OS\MacOS) {
+            // The imagick formulae use imagemagick, which has no default font and fewer formats than imagemagick-full
             return new Packages(
-                ['imagemagick']
+                [$state->getExtensionSystemPackage(Extensions\imagick::HANDLE) === '' ? 'imagemagick-full' : 'imagemagick']
             );
         }
 

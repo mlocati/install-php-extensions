@@ -40,7 +40,7 @@ final class LibimagemagickTest extends TestCase
             [OS\Fedora::class, 45, ['ImageMagick-libs', 'ImageMagick-djvu', 'ImageMagick-heic'], ['ImageMagick-devel']],
             [OS\AlmaLinux::class, 9, ['ImageMagick-libs', 'ImageMagick-djvu'], ['ImageMagick-devel']],
             [OS\AlmaLinux::class, 10, ['ImageMagick-libs', 'ImageMagick-djvu', 'ImageMagick-heic'], ['ImageMagick-devel']],
-            [OS\MacOS::class, 0, ['imagemagick'], []],
+            [OS\MacOS::class, 0, ['imagemagick-full'], []],
         ];
     }
 
@@ -105,6 +105,17 @@ final class LibimagemagickTest extends TestCase
             self::assertSame(['ImageMagick-libs', 'ImageMagick-djvu'], $packages->getPersistent());
             self::assertSame(['ImageMagick-devel'], $packages->getVolatile());
         }
+    }
+
+    /**
+     * @return void
+     */
+    public function testImagickSystemPackageOnMacOS()
+    {
+        $state = self::createState()->setExtensionSystemPackages([imagick::HANDLE => 'shivammathur/extensions/imagick@8.5']);
+        $packages = (new libimagemagick(M::mock(PHPInfo::class), M::mock(OS\MacOS::class), new Values()))->getSystemPackages($state);
+        self::assertSame(['imagemagick'], $packages->getPersistent());
+        self::assertSame([], $packages->getVolatile());
     }
 
     /**

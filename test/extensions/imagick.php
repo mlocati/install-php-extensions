@@ -53,8 +53,8 @@ if (in_array('PDF', $formats, true)) {
     }
 }
 
-// The ImageMagick of Homebrew has no default font
-if (PHP_OS !== 'Darwin') {
+// The imagick formulae of Homebrew use an ImageMagick without default font
+if (PHP_OS !== 'Darwin' || getInstalledExtensionOrigin('imagick') !== 'system package') {
     try {
         $imagick = new Imagick();
         $imagick->newImage(40, 20, 'white');
