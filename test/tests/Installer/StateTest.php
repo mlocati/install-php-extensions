@@ -44,6 +44,18 @@ final class StateTest extends TestCase
     /**
      * @return void
      */
+    public function testExtensionSystemPackages()
+    {
+        $state = self::createState();
+        self::assertSame('', $state->getExtensionSystemPackage('imagick'));
+        self::assertSame($state, $state->setExtensionSystemPackages(['imagick' => 'php8.4-imagick']));
+        self::assertSame('php8.4-imagick', $state->getExtensionSystemPackage('imagick'));
+        self::assertSame('', $state->getExtensionSystemPackage('xdebug'));
+    }
+
+    /**
+     * @return void
+     */
     public function testShutdownCallbacks()
     {
         $target = new PSRLogger();

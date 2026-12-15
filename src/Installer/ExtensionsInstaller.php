@@ -142,6 +142,25 @@ final class ExtensionsInstaller
         $this->addLocalPkgConfigPath($state);
         $this->dependencyRegistry->setOptions($state);
         $systemPackager = $this->os->getSystemPackager();
+        $extensionPackages = [];
+        $extensionPackagesByHandle = [];
+        $needsPhpize = false;
+        foreach ($resolvedExtensions as $resolvedExtension) {
+            $origin = $resolvedExtension->getOrigin();
+            if ($origin === Resolved::ORIGIN_SYSTEM_PACKAGE) {
+                $extensionPackages[] = $resolvedExtension->getPath();
+                $knownExtension = $resolvedExtension->getKnownExtension();
+                if ($knownExtension !== null) {
+                    $extensionPackagesByHandle[$knownExtension::getHandle()] = $resolvedExtension->getPath();
+                }
+            } elseif ($origin === Resolved::ORIGIN_BINARY) {
+                $needsPhpize = $needsPhpize || $resolvedExtension->getKnownExtension() instanceof Extension\BuildsModule;
+            } elseif ($origin !== Resolved::ORIGIN_DISABLED) {
+                $needsPhpize = true;
+            }
+        }
+        // Some system dependencies depend on the system packages of the extensions
+        $state->setExtensionSystemPackages($extensionPackagesByHandle);
         list($buildHandles, $runtimeHandles) = $this->collectDependencyHandles($resolvedExtensions);
         $dependencies = $this->dependencyRegistry->resolveDependencies(array_merge($buildHandles, $runtimeHandles));
         $runtimeOnlyHandles = $runtimeHandles === [] ? [] : $this->dependencyRegistry->findRuntimeOnlyHandles($dependencies, $buildHandles);
@@ -150,18 +169,6 @@ final class ExtensionsInstaller
         }
         $packages = $this->dependencyRegistry->collectSystemPackages($dependencies, $state, $runtimeOnlyHandles);
         $dependencyPackages = array_merge($packages->getPersistent(), $packages->getVolatile());
-        $extensionPackages = [];
-        $needsPhpize = false;
-        foreach ($resolvedExtensions as $resolvedExtension) {
-            $origin = $resolvedExtension->getOrigin();
-            if ($origin === Resolved::ORIGIN_SYSTEM_PACKAGE) {
-                $extensionPackages[] = $resolvedExtension->getPath();
-            } elseif ($origin === Resolved::ORIGIN_BINARY) {
-                $needsPhpize = $needsPhpize || $resolvedExtension->getKnownExtension() instanceof Extension\BuildsModule;
-            } elseif ($origin !== Resolved::ORIGIN_DISABLED) {
-                $needsPhpize = true;
-            }
-        }
         if ($extensionPackages !== []) {
             $packages = $packages->merge(new Packages($extensionPackages));
         }

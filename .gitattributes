@@ -1,5 +1,6 @@
 * text=auto eol=lf
 *.bat text eol=crlf
+*.pdf binary
 
 /bin/ export-ignore
 /src/CLI/ export-ignore

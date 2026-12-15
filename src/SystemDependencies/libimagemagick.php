@@ -2,6 +2,7 @@
 
 namespace IPE\SystemDependencies;
 
+use IPE\Extensions;
 use IPE\Installer\State;
 use IPE\OS;
 use IPE\SystemDependency;
@@ -40,11 +41,15 @@ final class libimagemagick extends SystemDependency
         }
         if ($this->os instanceof OS\Alpine) {
             $persistent = ['imagemagick', 'libgomp'];
+            // Since Alpine 3.19 the formats have their own packages (apk installs imagemagick-pdf when ghostscript is installed)
             if ($this->os->getNumericVersion() >= 319) {
-                $persistent = array_merge($persistent, ['ghostscript', 'libheif', 'libjxl', 'libraw', 'librsvg']);
+                $persistent = array_merge($persistent, ['imagemagick-heic', 'imagemagick-jpeg', 'imagemagick-jxl', 'imagemagick-raw', 'imagemagick-svg', 'imagemagick-tiff', 'imagemagick-webp']);
             }
-            if ($this->os->getNumericVersion() >= 324) {
-                $persistent = array_merge($persistent, ['libheif-aom', 'libheif-x265']);
+            if ($this->os->getNumericVersion() >= 322) {
+                $persistent[] = 'imagemagick-openexr';
+            }
+            if ($this->os->getNumericVersion() >= 323) {
+                $persistent[] = 'imagemagick-jp2';
             }
 
             return new Packages(
@@ -55,38 +60,54 @@ final class libimagemagick extends SystemDependency
         if ($this->os instanceof OS\Debian) {
             if ($this->os->getNumericVersion() <= OS\Debian::BOOKWORM) {
                 return new Packages(
-                    ['^libmagickwand-6.q16-[0-9]+$', '^libmagickcore-6.q16-[0-9]+-extra$', 'ghostscript'],
+                    ['^libmagickwand-6.q16-[0-9]+$', '^libmagickcore-6.q16-[0-9]+-extra$'],
                     ['libmagickwand-dev']
                 );
             }
 
             return new Packages(
-                ['^libmagickwand-7.q16-[0-9]+$', '^libmagickcore-7.q16-[0-9]+-extra$', 'libheif-plugin-aomenc', 'ghostscript'],
+                ['^libmagickwand-7.q16-[0-9]+$', '^libmagickcore-7.q16-[0-9]+-extra$'],
                 ['libmagickwand-dev']
             );
         }
         if ($this->os instanceof OS\Ubuntu) {
             if ($this->os->getNumericVersion() <= OS\Ubuntu::TRUSTY) {
                 return new Packages(
-                    ['libmagickwand5', 'libmagickcore5-extra', 'ghostscript'],
+                    ['libmagickwand5', 'libmagickcore5-extra'],
                     ['libmagickwand-dev']
                 );
             }
             if ($this->os->getNumericVersion() <= OS\Ubuntu::NOBLE) {
                 return new Packages(
-                    ['^libmagickwand-6.q16-[0-9]+$', '^libmagickcore-6.q16-[0-9]+-extra$', 'ghostscript'],
+                    ['^libmagickwand-6.q16-[0-9]+$', '^libmagickcore-6.q16-[0-9]+-extra$'],
                     ['libmagickwand-dev']
                 );
             }
 
             return new Packages(
-                ['^libmagickwand-7.q16-[0-9]+$', '^libmagickcore-7.q16-[0-9]+-extra$', 'libheif-plugin-aomenc', 'ghostscript'],
+                ['^libmagickwand-7.q16-[0-9]+$', '^libmagickcore-7.q16-[0-9]+-extra$'],
                 ['libmagickwand-dev']
             );
         }
         if ($this->os instanceof OS\Posix\RHELLike) {
+            if ($this->isImagickBuiltForImageMagick7OfRemi($state)) {
+                // Remi doesn't provide ImageMagick7-devel
+                return new Packages(
+                    ['ImageMagick7-libs', 'ImageMagick7-djvu', 'ImageMagick7-heic']
+                );
+            }
+            $persistent = ['ImageMagick-libs'];
+            // The modules of DJVU and HEIC (also used for AVIF) have their own packages
+            $isEnterpriseLinux = $this->os instanceof OS\Posix\RHELLike\EnterpriseLinux;
+            if ($isEnterpriseLinux || $this->os instanceof OS\Fedora) {
+                $persistent[] = 'ImageMagick-djvu';
+                if ($this->os->getNumericVersion() >= ($isEnterpriseLinux ? 10 : 38)) {
+                    $persistent[] = 'ImageMagick-heic';
+                }
+            }
+
             return new Packages(
-                ['ImageMagick-libs', 'ghostscript'],
+                $persistent,
                 ['ImageMagick-devel']
             );
         }
@@ -97,5 +118,31 @@ final class libimagemagick extends SystemDependency
         }
 
         throw $this->createUnknownPackagesException();
+    }
+
+    /**
+     * On Enterprise Linux 8 and 9, the imagick packages of Remi use the ImageMagick 7 of Remi (ImageMagick7-*), not the ImageMagick 6 of EPEL (ImageMagick-*).
+     *
+     * @throws \IPE\Exception\IO
+     * @throws \IPE\Exception\SystemPackager
+     *
+     * @return bool
+     */
+    private function isImagickBuiltForImageMagick7OfRemi(State $state)
+    {
+        if (!($this->os instanceof OS\Posix\RHELLike\EnterpriseLinux) || $this->os->getNumericVersion() > 9) {
+            return false;
+        }
+        $package = $state->getExtensionSystemPackage(Extensions\imagick::HANDLE);
+        if ($package === '') {
+            return false;
+        }
+        $packager = $this->os->getSystemPackager();
+        $newPackages = $packager->expandPackageList([$package]);
+        if (isset($newPackages['ImageMagick7-libs'])) {
+            return true;
+        }
+
+        return !isset($newPackages['ImageMagick-libs']) && in_array('ImageMagick7-libs', $packager->listInstalledPackages(), true);
     }
 }

@@ -34,6 +34,11 @@ class State
     private $skippedExtensions = [];
 
     /**
+     * @var array<string, non-empty-string>
+     */
+    private $extensionSystemPackages = [];
+
+    /**
      * @var \IPE\Installer\State\ShutdownCallbacks
      */
     private $shutdownCallbacks;
@@ -109,6 +114,30 @@ class State
     public function getSkippedExtensions()
     {
         return $this->skippedExtensions;
+    }
+
+    /**
+     * @param array<string, non-empty-string> $packages the arguments that install the system packages of the extensions (the keys are the handles of the extensions)
+     *
+     * @return $this
+     */
+    public function setExtensionSystemPackages(array $packages)
+    {
+        $this->extensionSystemPackages = $packages;
+
+        return $this;
+    }
+
+    /**
+     * Get the argument that installs the system package of an extension that's going to be installed.
+     *
+     * @param non-empty-string $handle
+     *
+     * @return string empty string if the extension is not going to be installed from a system package
+     */
+    public function getExtensionSystemPackage($handle)
+    {
+        return isset($this->extensionSystemPackages[$handle]) ? $this->extensionSystemPackages[$handle] : '';
     }
 
     /**

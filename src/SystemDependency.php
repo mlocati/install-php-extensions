@@ -76,6 +76,7 @@ abstract class SystemDependency implements SystemDependency\DeclaresHandle
      *
      * @throws \IPE\Exception\UnsupportedOS if the packages for the operating system are not known
      * @throws \IPE\Exception\IO
+     * @throws \IPE\Exception\SystemPackager
      *
      * @return \IPE\SystemPackager\Packages
      */

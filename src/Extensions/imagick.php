@@ -98,7 +98,7 @@ final class imagick extends Extension implements
      */
     public function getRequiredSystemDependencies($version, Option\Values $options)
     {
-        return [SystemDependencies\libimagemagick::HANDLE];
+        return self::getSystemDependencyHandles();
     }
 
     /**
@@ -138,6 +138,15 @@ final class imagick extends Extension implements
     public function getSystemDependenciesWithSystemPackage()
     {
         // The packages of Debian, Ubuntu and Alpine don't install the ImageMagick modules for some formats (like SVG, and JPEG and TIFF on Alpine)
-        return [SystemDependencies\libimagemagick::HANDLE];
+        return self::getSystemDependencyHandles();
+    }
+
+    /**
+     * @return list<non-empty-string>
+     */
+    private static function getSystemDependencyHandles()
+    {
+        // ImageMagick uses Ghostscript for PDF, PS, EPS and its default fonts, and libheif for HEIC and AVIF
+        return [SystemDependencies\libimagemagick::HANDLE, SystemDependencies\libheif::HANDLE, SystemDependencies\ghostscript::HANDLE];
     }
 }

@@ -211,6 +211,7 @@ class Registry
      *
      * @throws \IPE\Exception\UnsupportedOS
      * @throws \IPE\Exception\IO
+     * @throws \IPE\Exception\SystemPackager
      *
      * @return \IPE\SystemPackager\Packages
      */
