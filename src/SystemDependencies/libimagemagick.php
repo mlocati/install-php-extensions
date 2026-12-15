@@ -42,10 +42,10 @@ final class libimagemagick extends SystemDependency
         if ($this->os instanceof OS\Alpine) {
             // ImageMagick draws text with the fonts of ghostscript by default (see /etc/ImageMagick-*/type-ghostscript.xml)
             $persistent = ['imagemagick', 'libgomp', 'ghostscript-fonts'];
+            // Since Alpine 3.19, the modules of the formats are installed only if their libraries (or programs) are installed
             if ($this->os->getNumericVersion() >= 319) {
-                $persistent = array_merge($persistent, ['ghostscript', 'libheif', 'libjxl', 'libraw', 'librsvg']);
+                $persistent = array_merge($persistent, ['ghostscript', 'libheif', 'libjpeg-turbo', 'libjxl', 'libraw', 'librsvg', 'libwebp', 'tiff']);
             }
-            // The modules of some formats are installed only if their libraries are installed
             if ($this->os->getNumericVersion() >= 322) {
                 // imagemagick-openexr
                 $persistent[] = 'openexr-libopenexr';
@@ -102,7 +102,8 @@ final class libimagemagick extends SystemDependency
             );
         }
         if ($this->os instanceof OS\Posix\RHELLike) {
-            $persistent = ['ImageMagick-libs', 'ghostscript'];
+            // ImageMagick reads PDF, PS and EPS with the ghostscript library (libgs, required by ImageMagick-libs), so the ghostscript programs aren't needed
+            $persistent = ['ImageMagick-libs'];
             // The modules of DJVU and HEIC (also used for AVIF) are in their own packages
             if ($this->os instanceof OS\Fedora) {
                 $persistent[] = 'ImageMagick-djvu';
