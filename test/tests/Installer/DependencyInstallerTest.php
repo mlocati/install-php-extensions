@@ -61,7 +61,7 @@ final class DependencyInstallerTest extends TestCase
                 'list',
                 'refresh',
                 'expand libzip4',
-                'expand libzip4 libzip-dev autoconf',
+                'expand libzip4 libzip-dev',
                 'install libzip4 libbz2-1.0 libzip-dev=1.0 zlib1g-dev=1.0',
             ],
             $packager->log
@@ -97,10 +97,39 @@ final class DependencyInstallerTest extends TestCase
             [
                 'list',
                 'refresh',
-                'expand libmcrypt4',
-                'expand libmcrypt4 libmcrypt-dev',
+                'expand libmcrypt-dev',
                 'mark libmcrypt4',
                 'install libmcrypt-dev=1.0',
+            ],
+            $packager->log
+        );
+    }
+
+    /**
+     * @return void
+     */
+    public function testInstalledPackagesAreNotAskedFor()
+    {
+        // Dummy packages: asking for them would replace them with the real ones, pulling in their dependencies
+        $packager = self::createPackager(
+            ['libc6', 'libmagickwand-7.q16-10', 'libmagickwand-dev'],
+            [
+                '^libmagickwand-7.q16-[0-9]+$' => ['libcairo2', 'libcairo2-dev'],
+                'ghostscript' => ['ghostscript', 'libgs10'],
+                'libmagickwand-dev' => ['librsvg2-dev'],
+            ]
+        );
+        $installer = new DependencyInstaller($packager, new \IPE\Logger());
+        $installed = $installer->install(new Packages(['^libmagickwand-7.q16-[0-9]+$', 'ghostscript'], ['libmagickwand-dev']));
+        self::assertSame(['ghostscript', 'libgs10'], $installed->getPersistent());
+        self::assertSame([], $installed->getVolatile());
+        self::assertSame(
+            [
+                'list',
+                'refresh',
+                'expand ghostscript',
+                'mark libmagickwand-7.q16-10',
+                'install ghostscript libgs10',
             ],
             $packager->log
         );

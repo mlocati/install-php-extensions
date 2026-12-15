@@ -41,18 +41,20 @@ final class DependencyInstaller
             return new InstalledDependencies();
         }
         $installedBefore = $this->packager->listInstalledPackages();
+        $alreadyInstalled = self::findInstalled($required->getPersistent(), $installedBefore);
+        // The packager may replace an installed package that is asked for (for example, apt replaces the dummy packages built with equivs), pulling in its dependencies
+        $missingPersistent = self::removeInstalled($required->getPersistent(), $installedBefore);
+        $missingVolatile = self::removeInstalled($required->getVolatile(), $installedBefore);
         $persistent = [];
-        $alreadyInstalled = [];
-        if ($required->getPersistent() !== []) {
-            $persistent = array_keys($this->packager->expandPackageList($required->getPersistent()));
-            $alreadyInstalled = self::findInstalled($required->getPersistent(), $installedBefore);
+        if ($missingPersistent !== []) {
+            $persistent = array_keys($this->packager->expandPackageList($missingPersistent));
         }
         $volatile = [];
         $volatileWithVersions = [];
-        if ($required->getVolatile() !== []) {
+        if ($missingVolatile !== []) {
             // Expanded together with the persistent ones, otherwise a build dependency may pull in a package that conflicts with them.
             // Packages needed at runtime are never volatile, even if a build dependency pulls them in.
-            foreach ($this->packager->expandPackageList(array_merge($required->getPersistent(), $required->getVolatile())) as $name => $version) {
+            foreach ($this->packager->expandPackageList(array_merge($missingPersistent, $missingVolatile)) as $name => $version) {
                 if (!in_array($name, $persistent, true)) {
                     $volatile[] = $name;
                     // Without the version, the packager may pick a newer one (for example, php8.4-dev would upgrade the installed php8.4-* packages)
@@ -95,7 +97,7 @@ final class DependencyInstaller
         $result = [];
         foreach ($installed as $name) {
             foreach ($packages as $package) {
-                if ($package[0] === '^' ? preg_match("#{$package}#", $name) === 1 : $package === $name) {
+                if (self::matches($package, $name)) {
                     $result[] = $name;
                     break;
                 }
@@ -103,6 +105,38 @@ final class DependencyInstaller
         }
 
         return $result;
+    }
+
+    /**
+     * @param list<non-empty-string> $packages names of packages, or regular expressions if they start with ^
+     * @param list<non-empty-string> $installed
+     *
+     * @return list<non-empty-string> the packages (or regular expressions) that don't match any installed package
+     */
+    private static function removeInstalled(array $packages, array $installed)
+    {
+        $result = [];
+        foreach ($packages as $package) {
+            foreach ($installed as $name) {
+                if (self::matches($package, $name)) {
+                    continue 2;
+                }
+            }
+            $result[] = $package;
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param non-empty-string $package the name of a package, or a regular expression if it starts with ^
+     * @param non-empty-string $name
+     *
+     * @return bool
+     */
+    private static function matches($package, $name)
+    {
+        return $package[0] === '^' ? preg_match("#{$package}#", $name) === 1 : $package === $name;
     }
 
     /**

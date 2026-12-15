@@ -175,4 +175,32 @@ final class OnDebianTest extends TestCase
         $packager = new OnDebian(self::createOS(OS\Debian::BOOKWORM, 'bookworm', $fs), ['fixArchived' => true]);
         $packager->refresh();
     }
+
+    /**
+     * @return void
+     */
+    public function testExpandPackageListSkipsUpgrades()
+    {
+        $output = <<<'EOT'
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following NEW packages will be installed:
+  libzip-dev libzip5
+The following packages will be upgraded:
+  zlib1g
+1 upgraded, 2 newly installed, 0 to remove and 0 not upgraded.
+Inst zlib1g [1:1.3.dfsg+really1.3.1-1+b1] (1:1.3.dfsg+really1.3.1-1+b2 Debian:13.8/stable [amd64])
+Inst libzip5 (1.11.3-2 Debian:13.8/stable [amd64])
+Inst libzip-dev (1.11.3-2 Debian:13.8/stable [amd64])
+Conf zlib1g (1:1.3.dfsg+really1.3.1-1+b2 Debian:13.8/stable [amd64])
+Conf libzip5 (1.11.3-2 Debian:13.8/stable [amd64])
+Conf libzip-dev (1.11.3-2 Debian:13.8/stable [amd64])
+EOT;
+        $fs = M::mock(Filesystem::class);
+        $fs->shouldReceive('run')->once()->with(self::isCommand(Command::create('apt-get', ['update', '-qy'])->withOutput(Command::OUTPUT_SHOW)))->andReturn([0, '']);
+        $fs->shouldReceive('run')->once()->with(self::isCommand(Command::create('apt-get', ['install', '-qy', '--simulate', '--no-install-recommends', 'libzip-dev'])))->andReturn([0, $output]);
+        $packager = new OnDebian(self::createOS(OS\Debian::TRIXIE, 'trixie', $fs), ['fixArchived' => true]);
+        self::assertSame(['libzip5' => '1.11.3-2', 'libzip-dev' => '1.11.3-2'], $packager->expandPackageList(['libzip-dev']));
+    }
 }

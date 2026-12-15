@@ -205,6 +205,7 @@ class APT extends SystemPackager
         $result = [];
         $match = null;
         foreach (Regex::split('/[\r\n]/', $output, -1, true) as $line) {
+            // Upgrades ("Inst name [installed] (new ...") are skipped: a volatile package that was already installed must not be removed
             if (preg_match('#^\s*Inst\w*\s+(?<name>\S+)\s+\\((?<version>\S+)\s#D', $line, $match)) {
                 $result[$match['name']] = $match['version'];
             }
