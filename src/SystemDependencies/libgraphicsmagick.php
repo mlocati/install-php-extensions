@@ -40,7 +40,7 @@ final class libgraphicsmagick extends SystemDependency
         }
         if ($this->os instanceof OS\Posix\DebianLike) {
             return new Packages(
-                ['^libgraphicsmagick(-q16-)?[0-9]*$'],
+                ['^libgraphicsmagick(-q16-)?[0-9]*(t64)?$'],
                 ['libgraphicsmagick1-dev']
             );
         }
