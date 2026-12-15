@@ -28,7 +28,7 @@ if ($imagick->getImageWidth() !== 2) {
 $builtWith = [];
 if (method_exists('Imagick', 'getConfigureOptions')) {
     $options = Imagick::getConfigureOptions('DELEGATES');
-    $builtWith = isset($options['DELEGATES']) ? explode(' ', $options['DELEGATES']) : [];
+    $builtWith = isset($options['DELEGATES']) ? (preg_split('/\s+/', $options['DELEGATES'], -1, PREG_SPLIT_NO_EMPTY) ?: []) : [];
 }
 $expectedFormats = [];
 foreach (['djvu' => 'DJVU', 'heic' => 'HEIC', 'jp2' => 'JP2', 'jxl' => 'JXL', 'openexr' => 'EXR', 'openjp2' => 'JP2', 'raw' => 'DNG', 'webp' => 'WEBP', 'wmf' => 'WMF'] as $library => $format) {
