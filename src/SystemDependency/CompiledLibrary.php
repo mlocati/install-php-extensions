@@ -8,7 +8,6 @@ use IPE\Filesystem\Command;
 use IPE\Filesystem\Downloader;
 use IPE\Installer\BuildOptions;
 use IPE\Installer\BuildTools;
-use IPE\Installer\Compiler;
 use IPE\Installer\State;
 use IPE\Option\Values;
 use IPE\OS;
@@ -279,13 +278,17 @@ abstract class CompiledLibrary extends SystemDependency
     }
 
     /**
-     * The C flags for the libraries, with the same warnings we silence for the extensions (GCC 14 turns some of them into errors).
+     * The same C flags as the extensions: GCC 14 turns some of the warnings we silence into errors.
+     *
+     * @throws \IPE\Exception\IO
      *
      * @return non-empty-string
      */
     protected function getCFlags()
     {
-        return '-O2 ' . Compiler::WARNING_FLAGS . ' ' . Compiler::C_WARNING_FLAGS;
+        $flags = $this->buildOptions->getCompilerFlags($this->buildTools);
+
+        return $flags['CFLAGS'];
     }
 
     /**

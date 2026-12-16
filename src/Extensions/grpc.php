@@ -4,7 +4,6 @@ namespace IPE\Extensions;
 
 use IPE\Architecture;
 use IPE\Extension;
-use IPE\Installer\BuildOptions;
 use IPE\Option;
 use IPE\OS;
 use IPE\SystemDependencies;
@@ -176,11 +175,6 @@ final class grpc extends Extension implements
         if ($this->os instanceof OS\Posix\WolfiLike) {
             // The GCC of Wolfi enables -fno-delete-null-pointer-checks, so the bundled abseil can't compare function addresses in constant expressions
             $cxxFlags .= ' -fdelete-null-pointer-checks';
-        }
-        if ($context->getBuildOptions()->getType() === BuildOptions::TYPE_OPTIMIZED) {
-            // config.m4 adds -g, but the debug symbols are stripped anyway: generating them takes about a third of the compilation time (the generated code is the same)
-            $cFlags .= ' -g0';
-            $cxxFlags .= ' -g0';
         }
 
         return ['EXTRA_CFLAGS' => $cFlags, 'EXTRA_CXXFLAGS' => $cxxFlags];

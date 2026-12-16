@@ -4,7 +4,6 @@ namespace IPE\Test\Extensions;
 
 use IPE\Architecture;
 use IPE\Extensions\grpc;
-use IPE\Installer\BuildOptions;
 use IPE\OS;
 use IPE\PHPInfo;
 use IPE\Test\Support\TestCase;
@@ -18,10 +17,10 @@ final class GrpcTest extends TestCase
     public static function provideMakeEnvironment()
     {
         return [
-            ['1.33.1', grpc::WARNING_FLAGS . ' -Wno-error -g0', grpc::WARNING_FLAGS . ' -include cstdint -include limits -g0'],
-            ['1.46.3', grpc::WARNING_FLAGS . ' -g0', grpc::WARNING_FLAGS . ' -include cstdint -include limits -g0'],
-            ['1.52.1', grpc::WARNING_FLAGS . ' -g0', grpc::WARNING_FLAGS . ' -g0'],
-            ['', grpc::WARNING_FLAGS . ' -g0', grpc::WARNING_FLAGS . ' -g0'],
+            ['1.33.1', grpc::WARNING_FLAGS . ' -Wno-error', grpc::WARNING_FLAGS . ' -include cstdint -include limits'],
+            ['1.46.3', grpc::WARNING_FLAGS, grpc::WARNING_FLAGS . ' -include cstdint -include limits'],
+            ['1.52.1', grpc::WARNING_FLAGS, grpc::WARNING_FLAGS],
+            ['', grpc::WARNING_FLAGS, grpc::WARNING_FLAGS],
         ];
     }
 
@@ -46,10 +45,10 @@ final class GrpcTest extends TestCase
     public static function provideEnterpriseLinuxMakeEnvironment()
     {
         return [
-            [9, 'x86_64', '1.85.0', grpc::WARNING_FLAGS . ' -g0'],
-            [10, 'x86_64', '1.84.0', grpc::WARNING_FLAGS . ' -g0'],
-            [10, 'x86_64', '1.85.0', grpc::WARNING_FLAGS . ' -include x86gprintrin.h -g0'],
-            [10, 'aarch64', '1.85.0', grpc::WARNING_FLAGS . ' -g0'],
+            [9, 'x86_64', '1.85.0', grpc::WARNING_FLAGS],
+            [10, 'x86_64', '1.84.0', grpc::WARNING_FLAGS],
+            [10, 'x86_64', '1.85.0', grpc::WARNING_FLAGS . ' -include x86gprintrin.h'],
+            [10, 'aarch64', '1.85.0', grpc::WARNING_FLAGS],
         ];
     }
 
@@ -70,34 +69,7 @@ final class GrpcTest extends TestCase
         $os->shouldReceive('getArchitecture')->andReturn(new Architecture($rawArchitecture));
         $php = self::mockPHPInfo($os);
         $extension = new grpc($php, $os);
-        self::assertSame(['EXTRA_CFLAGS' => grpc::WARNING_FLAGS . ' -g0', 'EXTRA_CXXFLAGS' => $expectedCXX], $extension->getMakeEnvironment(self::createBuildContext($version)));
-    }
-
-    /**
-     * @return array<array{string, string}> the build type, and the flags expected after the warning flags
-     */
-    public static function provideBuildTypeMakeEnvironment()
-    {
-        return [
-            [BuildOptions::TYPE_OPTIMIZED, ' -g0'],
-            [BuildOptions::TYPE_WITH_SYMBOLS, ''],
-            [BuildOptions::TYPE_DEBUG, ''],
-        ];
-    }
-
-    /**
-     * @dataProvider provideBuildTypeMakeEnvironment
-     *
-     * @param string $buildType
-     * @param string $expectedSuffix
-     *
-     * @return void
-     */
-    public function testBuildTypeMakeEnvironment($buildType, $expectedSuffix)
-    {
-        $extension = new grpc(M::mock(PHPInfo::class), M::mock(OS::class));
-        $context = self::createBuildContext('1.86.0', null, '/tmp/ipe/ext', (new BuildOptions())->withType($buildType));
-        self::assertSame(['EXTRA_CFLAGS' => grpc::WARNING_FLAGS . $expectedSuffix, 'EXTRA_CXXFLAGS' => grpc::WARNING_FLAGS . $expectedSuffix], $extension->getMakeEnvironment($context));
+        self::assertSame(['EXTRA_CFLAGS' => grpc::WARNING_FLAGS, 'EXTRA_CXXFLAGS' => $expectedCXX], $extension->getMakeEnvironment(self::createBuildContext($version)));
     }
 
     /**

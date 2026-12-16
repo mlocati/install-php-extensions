@@ -107,7 +107,7 @@ final class libtommath extends CompiledLibrary
     protected function build($sourceDirectory)
     {
         $buildDirectory = $this->createBuildDirectory($sourceDirectory);
-        $this->runBuildStep('cmake', ['-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_C_FLAGS=-fPIC', '..'], $buildDirectory);
+        $this->runBuildStep('cmake', ['-DCMAKE_BUILD_TYPE=' . $this->buildOptions->getCMakeBuildType(), '-DCMAKE_C_FLAGS=-fPIC', '..'], $buildDirectory);
         $this->runBuildStep($this->buildTools->getMake(), ['-j' . $this->getParallelJobs(), 'install'], $buildDirectory);
     }
 }

@@ -2,7 +2,6 @@
 
 namespace IPE\SystemDependencies;
 
-use IPE\Installer\BuildOptions;
 use IPE\Installer\BuildTools;
 use IPE\Installer\State;
 use IPE\OS;
@@ -152,7 +151,7 @@ class libavif extends CompiledLibrary
         $buildDirectory = $this->createBuildDirectory($sourceDirectory);
         $this->runBuildStep('cmake', [
             '..',
-            '-DCMAKE_BUILD_TYPE=' . ($this->buildOptions->getType() === BuildOptions::TYPE_DEBUG ? 'Debug' : 'Release'),
+            '-DCMAKE_BUILD_TYPE=' . $this->buildOptions->getCMakeBuildType(),
             '-DBUILD_SHARED_LIBS=ON',
             '-DAVIF_CODEC_AOM=SYSTEM',
             '-DCMAKE_INSTALL_LIBDIR:PATH=lib',

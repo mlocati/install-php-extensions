@@ -401,31 +401,31 @@ final class BuildToolsTest extends TestCase
     }
 
     /**
-     * @return list<array{int, string}>
+     * @return list<array{int, bool}>
      */
-    public static function provideStackProtectorFlagCases()
+    public static function provideCompilerFlagCases()
     {
-        return [[0, '-fstack-protector-strong'], [1, '-fstack-protector']];
+        return [[0, true], [1, false]];
     }
 
     /**
-     * @dataProvider provideStackProtectorFlagCases
+     * @dataProvider provideCompilerFlagCases
      *
      * @param int $rc
-     * @param string $expected
+     * @param bool $expected
      *
      * @return void
      */
-    public function testStackProtectorFlag($rc, $expected)
+    public function testCompilerFlagSupported($rc, $expected)
     {
         $fs = M::mock(Filesystem::class)->shouldIgnoreMissing();
         $fs->shouldReceive('resolveCommand')->with('cc')->andReturn('/usr/bin/cc');
         $fs->shouldReceive('createVolatileDirectory')->once()->andReturn(new VolatileDirectory('/tmp/x', $fs));
         $fs->shouldReceive('run')->once()->with(self::isCommand(Command::create('cc', ['-fstack-protector-strong', '-c', '/tmp/x/test.c', '-o', '/tmp/x/test.o'])->withOutput(Command::OUTPUT_DISCARD)))->andReturn([$rc, '']);
         $buildTools = self::createBuildTools(self::createPHPInfo(), $fs);
-        self::assertSame($expected, $buildTools->getStackProtectorFlag());
+        self::assertSame($expected, $buildTools->isCompilerFlagSupported('-fstack-protector-strong'));
         // The result is cached
-        self::assertSame($expected, $buildTools->getStackProtectorFlag());
+        self::assertSame($expected, $buildTools->isCompilerFlagSupported('-fstack-protector-strong'));
     }
 
     /**
@@ -473,12 +473,12 @@ final class BuildToolsTest extends TestCase
     /**
      * @return void
      */
-    public function testStackProtectorFlagWithoutCompiler()
+    public function testCompilerFlagSupportedWithoutCompiler()
     {
         $fs = self::createFilesystem();
         $fs->shouldReceive('resolveCommand')->with('cc')->andReturn('');
         $fs->shouldReceive('resolveCommand')->with('gcc')->andReturn('');
-        self::assertSame('-fstack-protector-strong', self::createBuildTools(self::createPHPInfo(), $fs)->getStackProtectorFlag());
+        self::assertTrue(self::createBuildTools(self::createPHPInfo(), $fs)->isCompilerFlagSupported('-fstack-protector-strong'));
     }
 
     /**

@@ -276,6 +276,8 @@ $ipe->extend(
             ->withParallelJobs(2)
             // TYPE_OPTIMIZED (default), TYPE_WITH_SYMBOLS or TYPE_DEBUG
             ->withType(\IPE\Installer\BuildOptions::TYPE_WITH_SYMBOLS)
+            // STACK_PROTECTOR_AUTO (default: strong if the compiler supports it, basic otherwise), STACK_PROTECTOR_STRONG, STACK_PROTECTOR_BASIC or STACK_PROTECTOR_NONE
+            ->withStackProtector(\IPE\Installer\BuildOptions::STACK_PROTECTOR_STRONG)
             // Fetch the git submodules missing from the source code of the extensions
             ->withFetchGitSubmodules(true)
         ;

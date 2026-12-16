@@ -148,6 +148,7 @@ final class LibavifTest extends TestCase
     {
         return [
             [BuildOptions::TYPE_OPTIMIZED, '-DCMAKE_BUILD_TYPE=Release'],
+            [BuildOptions::TYPE_WITH_SYMBOLS, '-DCMAKE_BUILD_TYPE=RelWithDebInfo'],
             [BuildOptions::TYPE_DEBUG, '-DCMAKE_BUILD_TYPE=Debug'],
         ];
     }

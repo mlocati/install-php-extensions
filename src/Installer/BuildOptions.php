@@ -36,6 +36,55 @@ final class BuildOptions
     const TYPE_DEBUG = 'debug';
 
     /**
+     * Stack protector: -fstack-protector-strong if the compiler supports it, -fstack-protector otherwise.
+     *
+     * @public
+     * @var string
+     */
+    const STACK_PROTECTOR_AUTO = 'auto';
+
+    /**
+     * Stack protector: -fstack-protector-strong.
+     *
+     * @public
+     * @var string
+     */
+    const STACK_PROTECTOR_STRONG = 'strong';
+
+    /**
+     * Stack protector: -fstack-protector.
+     *
+     * @public
+     * @var string
+     */
+    const STACK_PROTECTOR_BASIC = 'basic';
+
+    /**
+     * Stack protector: disabled (-fno-stack-protector).
+     *
+     * @public
+     * @var string
+     */
+    const STACK_PROTECTOR_NONE = 'none';
+
+    /**
+     * Warnings that only add noise to the logs, for both C and C++.
+     * clang warns about the GCC-only flags, and that breaks the configure checks that use -Werror.
+     *
+     * @private
+     * @var string
+     */
+    const WARNING_FLAGS = '-Wno-unknown-warning-option -Wno-unused-variable -Wno-unused-but-set-variable';
+
+    /**
+     * Warnings that only add noise to the logs, only for C.
+     *
+     * @private
+     * @var string
+     */
+    const C_WARNING_FLAGS = '-Wno-incompatible-pointer-types -Wno-int-conversion -Wno-implicit-int -Wno-return-mismatch -Wno-declaration-missing-parameter-type -Wno-discarded-qualifiers';
+
+    /**
      * @var non-negative-int
      */
     private $parallelJobs = 0;
@@ -44,6 +93,11 @@ final class BuildOptions
      * @var string
      */
     private $type = self::TYPE_OPTIMIZED;
+
+    /**
+     * @var string
+     */
+    private $stackProtector = self::STACK_PROTECTOR_AUTO;
 
     /**
      * @var bool
@@ -59,6 +113,19 @@ final class BuildOptions
             self::TYPE_OPTIMIZED,
             self::TYPE_WITH_SYMBOLS,
             self::TYPE_DEBUG,
+        ];
+    }
+
+    /**
+     * @return non-empty-list<non-empty-string>
+     */
+    public static function getStackProtectors()
+    {
+        return [
+            self::STACK_PROTECTOR_AUTO,
+            self::STACK_PROTECTOR_STRONG,
+            self::STACK_PROTECTOR_BASIC,
+            self::STACK_PROTECTOR_NONE,
         ];
     }
 
@@ -112,6 +179,116 @@ final class BuildOptions
         $result->type = $value;
 
         return $result;
+    }
+
+    /**
+     * @return string one of the STACK_PROTECTOR_... constants
+     */
+    public function getStackProtector()
+    {
+        return $this->stackProtector;
+    }
+
+    /**
+     * @param string $value one of the STACK_PROTECTOR_... constants
+     *
+     * @throws \IPE\Exception\InvalidArgument
+     *
+     * @return self
+     */
+    public function withStackProtector($value)
+    {
+        if (!in_array($value, self::getStackProtectors(), true)) {
+            throw new Exception\InvalidArgument('Invalid argument $value');
+        }
+        $result = clone $this;
+        $result->stackProtector = $value;
+
+        return $result;
+    }
+
+    /**
+     * The CFLAGS and CXXFLAGS to be used to compile the extensions and the libraries.
+     * Passed to configure, they replace its default (-g -O2).
+     *
+     * @param \IPE\Installer\BuildTools $buildTools used to check what the compiler supports
+     *
+     * @throws \IPE\Exception\IO
+     *
+     * @return array{CFLAGS: non-empty-string, CXXFLAGS: non-empty-string}
+     */
+    public function getCompilerFlags(BuildTools $buildTools)
+    {
+        $flags = ($this->type === self::TYPE_DEBUG ? '-O0' : '-O2') . ' ' . $this->getDebugInfoFlag() . ' ' . $this->getStackProtectorFlag($buildTools) . ' ' . self::WARNING_FLAGS;
+
+        return [
+            'CFLAGS' => "{$flags} " . self::C_WARNING_FLAGS,
+            'CXXFLAGS' => $flags,
+        ];
+    }
+
+    /**
+     * The EXTRA_CFLAGS and EXTRA_CXXFLAGS to be passed to make when compiling the extensions.
+     * PHP uses them only to compile the sources of the extension (not in the configure checks), after the flags that config.m4 may set (for example, grpc adds -g -O2).
+     * With GCC < 14 calling an undeclared function (for example, one removed in newer PHP versions) is just a warning: the module builds, but it fails at runtime.
+     *
+     * @return array{EXTRA_CFLAGS: non-empty-string, EXTRA_CXXFLAGS: non-empty-string}
+     */
+    public function getExtraCompilerFlags()
+    {
+        $flags = ($this->type === self::TYPE_DEBUG ? '-O0 ' : '') . $this->getDebugInfoFlag();
+
+        return [
+            'EXTRA_CFLAGS' => "-Werror=implicit-function-declaration {$flags}",
+            'EXTRA_CXXFLAGS' => $flags,
+        ];
+    }
+
+    /**
+     * @return non-empty-string
+     */
+    public function getCMakeBuildType()
+    {
+        switch ($this->type) {
+            case self::TYPE_DEBUG:
+                return 'Debug';
+            case self::TYPE_WITH_SYMBOLS:
+                return 'RelWithDebInfo';
+            default:
+                return 'Release';
+        }
+    }
+
+    /**
+     * The optimized builds are stripped: generating the debug information would only slow down the compilation (the generated code is the same).
+     *
+     * @return non-empty-string
+     */
+    private function getDebugInfoFlag()
+    {
+        return $this->type === self::TYPE_OPTIMIZED ? '-g0' : '-g';
+    }
+
+    /**
+     * Debian's gcc doesn't enable the stack protector by default.
+     *
+     * @throws \IPE\Exception\IO
+     *
+     * @return non-empty-string
+     */
+    private function getStackProtectorFlag(BuildTools $buildTools)
+    {
+        switch ($this->stackProtector) {
+            case self::STACK_PROTECTOR_STRONG:
+                return '-fstack-protector-strong';
+            case self::STACK_PROTECTOR_BASIC:
+                return '-fstack-protector';
+            case self::STACK_PROTECTOR_NONE:
+                return '-fno-stack-protector';
+            default:
+                // -fstack-protector-strong requires GCC 4.9 (Ubuntu 14.04 has GCC 4.8)
+                return $buildTools->isCompilerFlagSupported('-fstack-protector-strong') ? '-fstack-protector-strong' : '-fstack-protector';
+        }
     }
 
     /**

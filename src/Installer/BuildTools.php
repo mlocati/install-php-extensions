@@ -80,9 +80,9 @@ final class BuildTools
     private $pkgConfig = null;
 
     /**
-     * @var non-empty-string|null
+     * @var array<non-empty-string, bool>
      */
-    private $stackProtectorFlag = null;
+    private $supportedCompilerFlags = [];
 
     public function __construct(PHPInfo $php, OS $os, Filesystem $fs, \IPE\Logger $logger)
     {
@@ -368,19 +368,19 @@ final class BuildTools
     }
 
     /**
-     * -fstack-protector-strong requires GCC 4.9 (Ubuntu 14.04 has GCC 4.8).
+     * @param non-empty-string $flag
      *
      * @throws \IPE\Exception\IO
      *
-     * @return non-empty-string
+     * @return bool true also if the compiler is missing (configure will report it)
      */
-    public function getStackProtectorFlag()
+    public function isCompilerFlagSupported($flag)
     {
-        if ($this->stackProtectorFlag === null) {
-            $this->stackProtectorFlag = $this->compilerAcceptsFlag('-fstack-protector-strong') ? '-fstack-protector-strong' : '-fstack-protector';
+        if (!isset($this->supportedCompilerFlags[$flag])) {
+            $this->supportedCompilerFlags[$flag] = $this->compilerAcceptsFlag($flag);
         }
 
-        return $this->stackProtectorFlag;
+        return $this->supportedCompilerFlags[$flag];
     }
 
     /**

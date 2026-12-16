@@ -2,7 +2,6 @@
 
 namespace IPE\SystemDependencies;
 
-use IPE\Installer\BuildOptions;
 use IPE\Installer\State;
 use IPE\OS;
 use IPE\SystemDependency\CompiledLibrary;
@@ -108,7 +107,7 @@ class libaom extends CompiledLibrary
         // The source code already contains a "build" directory
         $buildDirectory = $this->createBuildDirectory($sourceDirectory, 'my.build');
         $this->runBuildStep('cmake', [
-            '-DCMAKE_BUILD_TYPE=' . ($this->buildOptions->getType() === BuildOptions::TYPE_DEBUG ? 'Debug' : 'Release'),
+            '-DCMAKE_BUILD_TYPE=' . $this->buildOptions->getCMakeBuildType(),
             '-DBUILD_SHARED_LIBS=1',
             '-DENABLE_DOCS=0',
             '-DENABLE_EXAMPLES=0',
