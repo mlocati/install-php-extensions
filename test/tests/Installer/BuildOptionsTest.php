@@ -13,6 +13,10 @@ use Mockery as M;
 
 final class BuildOptionsTest extends TestCase
 {
+    const WARNING_FLAGS = '-Wno-unknown-warning-option -Wno-unused-variable -Wno-unused-but-set-variable';
+
+    const C_WARNING_FLAGS = '-Wno-incompatible-pointer-types -Wno-int-conversion -Wno-implicit-int -Wno-return-mismatch -Wno-declaration-missing-parameter-type -Wno-discarded-qualifiers';
+
     /**
      * @return void
      */
@@ -91,12 +95,12 @@ final class BuildOptionsTest extends TestCase
         $buildTools = self::createBuildTools(M::mock(PHPInfo::class), M::mock(Filesystem::class));
         self::assertSame(
             [
-                'CFLAGS' => "{$expectedFlags} -fstack-protector-strong " . BuildOptions::WARNING_FLAGS . ' ' . BuildOptions::C_WARNING_FLAGS,
-                'CXXFLAGS' => "{$expectedFlags} -fstack-protector-strong " . BuildOptions::WARNING_FLAGS,
+                'CFLAGS' => self::WARNING_FLAGS . " {$expectedFlags} -fstack-protector-strong " . self::C_WARNING_FLAGS,
+                'CXXFLAGS' => self::WARNING_FLAGS . " {$expectedFlags} -fstack-protector-strong",
             ],
-            $options->getCompilerFlags($buildTools)
+            $options->getCompilerFlags($buildTools)->toEnvironment()
         );
-        self::assertSame(['EXTRA_CFLAGS' => "-Werror=implicit-function-declaration {$expectedExtraFlags}", 'EXTRA_CXXFLAGS' => $expectedExtraFlags], $options->getExtraCompilerFlags());
+        self::assertSame(['EXTRA_CFLAGS' => "{$expectedExtraFlags} -Werror=implicit-function-declaration", 'EXTRA_CXXFLAGS' => $expectedExtraFlags], $options->getExtraCompilerFlags()->toEnvironment());
         self::assertSame($expectedCMakeBuildType, $options->getCMakeBuildType());
     }
 
@@ -138,6 +142,6 @@ final class BuildOptionsTest extends TestCase
         $options = (new BuildOptions())->withStackProtector($stackProtector);
         self::assertSame($stackProtector, $options->getStackProtector());
         $flags = $options->getCompilerFlags(self::createBuildTools(M::mock(PHPInfo::class), $fs));
-        self::assertSame('-O2 -g0 ' . $expected . ' ' . BuildOptions::WARNING_FLAGS, $flags['CXXFLAGS']);
+        self::assertSame(self::WARNING_FLAGS . " -O2 -g0 {$expected}", (string) $flags->get('CXXFLAGS'));
     }
 }

@@ -50,9 +50,9 @@ final class CompilerTest extends TestCase
     private static function createConfigureEnvironment($buildType = BuildOptions::TYPE_OPTIMIZED, $userCFlags = '')
     {
         $buildTypeFlags = [BuildOptions::TYPE_OPTIMIZED => '-O2 -g0', BuildOptions::TYPE_WITH_SYMBOLS => '-O2 -g', BuildOptions::TYPE_DEBUG => '-O0 -g'];
-        $flags = "{$buildTypeFlags[$buildType]} -fstack-protector-strong " . BuildOptions::WARNING_FLAGS;
+        $flags = BuildOptionsTest::WARNING_FLAGS . " {$buildTypeFlags[$buildType]} -fstack-protector-strong";
 
-        return ['CFLAGS' => "{$flags} " . BuildOptions::C_WARNING_FLAGS . $userCFlags, 'CXXFLAGS' => $flags];
+        return ['CFLAGS' => "{$flags} " . BuildOptionsTest::C_WARNING_FLAGS . $userCFlags, 'CXXFLAGS' => $flags];
     }
 
     /**
@@ -64,7 +64,7 @@ final class CompilerTest extends TestCase
     {
         $buildTypeFlags = [BuildOptions::TYPE_OPTIMIZED => '-g0', BuildOptions::TYPE_WITH_SYMBOLS => '-g', BuildOptions::TYPE_DEBUG => '-O0 -g'];
 
-        return ['EXTRA_CFLAGS' => "-Werror=implicit-function-declaration {$buildTypeFlags[$buildType]}", 'EXTRA_CXXFLAGS' => $buildTypeFlags[$buildType]];
+        return ['EXTRA_CFLAGS' => "{$buildTypeFlags[$buildType]} -Werror=implicit-function-declaration", 'EXTRA_CXXFLAGS' => $buildTypeFlags[$buildType]];
     }
 
     /**
@@ -376,7 +376,7 @@ final class CompilerTest extends TestCase
         $fs->shouldReceive('isFile')->with(self::SOURCE_DIR . '/configure')->andReturn(false);
         $fs->shouldReceive('run')->once()->with(self::isCommand(Command::create('/usr/local/bin/phpize', [])->withWorkingDirectory(self::SOURCE_DIR)->withOutput(Command::OUTPUT_SHOW)))->andReturn([0, '']);
         $fs->shouldReceive('run')->once()->with(self::isCommand(Command::create('./configure', ['--with-php-config=/usr/local/bin/php-config', '--with-libdir=lib64'])->withWorkingDirectory(self::SOURCE_DIR)->withEnvironment(self::createConfigureEnvironment())->withOutput(Command::OUTPUT_SHOW)))->andReturn([0, '']);
-        $fs->shouldReceive('run')->once()->with(self::isCommand(Command::create('/usr/bin/make', ['-j4'])->withWorkingDirectory(self::SOURCE_DIR)->withEnvironment(['EXTRA_CFLAGS' => '-Werror=implicit-function-declaration -g0 -Wno-error=implicit-function-declaration', 'EXTRA_CXXFLAGS' => '-g0'])->withOutput(Command::OUTPUT_SHOW)))->andReturn([2, '']);
+        $fs->shouldReceive('run')->once()->with(self::isCommand(Command::create('/usr/bin/make', ['-j4'])->withWorkingDirectory(self::SOURCE_DIR)->withEnvironment(['EXTRA_CFLAGS' => '-g0 -Werror=implicit-function-declaration -Wno-error=implicit-function-declaration', 'EXTRA_CXXFLAGS' => '-g0'])->withOutput(Command::OUTPUT_SHOW)))->andReturn([2, '']);
         $php = self::createPHPInfo();
         putenv('EXTRA_CFLAGS=-Wno-error=implicit-function-declaration');
         try {
@@ -399,7 +399,7 @@ final class CompilerTest extends TestCase
         $fs->shouldReceive('isFile')->with(self::SOURCE_DIR . '/configure')->andReturn(false);
         $fs->shouldReceive('run')->once()->with(self::isCommand(Command::create('/usr/local/bin/phpize', [])->withWorkingDirectory(self::SOURCE_DIR)->withOutput(Command::OUTPUT_SHOW)))->andReturn([0, '']);
         $fs->shouldReceive('run')->once()->with(self::isCommand(Command::create('./configure', ['--with-php-config=/usr/local/bin/php-config', '--with-libdir=lib64'])->withWorkingDirectory(self::SOURCE_DIR)->withEnvironment(self::createConfigureEnvironment())->withOutput(Command::OUTPUT_SHOW)))->andReturn([0, '']);
-        $fs->shouldReceive('run')->once()->with(self::isCommand(Command::create('/usr/bin/make', ['-j4'])->withWorkingDirectory(self::SOURCE_DIR)->withEnvironment(['EXTRA_CFLAGS' => '-Werror=implicit-function-declaration -g0 -Wno-error', 'EXTRA_CXXFLAGS' => '-g0 -include cstdint -DUSER', 'EXTRA_LDFLAGS' => '-lresolv'])->withOutput(Command::OUTPUT_SHOW)))->andReturn([2, '']);
+        $fs->shouldReceive('run')->once()->with(self::isCommand(Command::create('/usr/bin/make', ['-j4'])->withWorkingDirectory(self::SOURCE_DIR)->withEnvironment(['EXTRA_CFLAGS' => '-g0 -Werror=implicit-function-declaration -Wno-error', 'EXTRA_CXXFLAGS' => '-g0 -include cstdint -DUSER', 'EXTRA_LDFLAGS' => '-lresolv'])->withOutput(Command::OUTPUT_SHOW)))->andReturn([2, '']);
         $php = self::createPHPInfo();
         $extension = M::mock(Extension::class . ', ' . Extension\ProvidesMakeEnvironment::class);
         $extension->shouldReceive('getMakeEnvironment')->andReturn(['EXTRA_CFLAGS' => '-Wno-error', 'EXTRA_CXXFLAGS' => '-include cstdint', 'EXTRA_LDFLAGS' => '-lresolv']);

@@ -68,23 +68,6 @@ final class BuildOptions
     const STACK_PROTECTOR_NONE = 'none';
 
     /**
-     * Warnings that only add noise to the logs, for both C and C++.
-     * clang warns about the GCC-only flags, and that breaks the configure checks that use -Werror.
-     *
-     * @private
-     * @var string
-     */
-    const WARNING_FLAGS = '-Wno-unknown-warning-option -Wno-unused-variable -Wno-unused-but-set-variable';
-
-    /**
-     * Warnings that only add noise to the logs, only for C.
-     *
-     * @private
-     * @var string
-     */
-    const C_WARNING_FLAGS = '-Wno-incompatible-pointer-types -Wno-int-conversion -Wno-implicit-int -Wno-return-mismatch -Wno-declaration-missing-parameter-type -Wno-discarded-qualifiers';
-
-    /**
      * @var non-negative-int
      */
     private $parallelJobs = 0;
@@ -215,16 +198,33 @@ final class BuildOptions
      *
      * @throws \IPE\Exception\IO
      *
-     * @return array{CFLAGS: non-empty-string, CXXFLAGS: non-empty-string}
+     * @return \IPE\Installer\CompilerFlags
      */
     public function getCompilerFlags(BuildTools $buildTools)
     {
-        $flags = ($this->type === self::TYPE_DEBUG ? '-O0' : '-O2') . ' ' . $this->getDebugInfoFlag() . ' ' . $this->getStackProtectorFlag($buildTools) . ' ' . self::WARNING_FLAGS;
+        $flags = new CompilerFlags\Value([
+            // clang warns about the GCC-only flags, and that breaks the configure checks that use -Werror
+            '-Wno-unknown-warning-option',
+            // Warnings that only add noise to the logs
+            '-Wno-unused-variable',
+            '-Wno-unused-but-set-variable',
+            $this->type === self::TYPE_DEBUG ? '-O0' : '-O2',
+            $this->getDebugInfoFlag(),
+            $this->getStackProtectorFlag($buildTools),
+        ]);
 
-        return [
-            'CFLAGS' => "{$flags} " . self::C_WARNING_FLAGS,
+        return new CompilerFlags([
+            // Warnings that only add noise to the logs (GCC 14 turns some of them into errors)
+            'CFLAGS' => $flags->withAppended([
+                '-Wno-incompatible-pointer-types',
+                '-Wno-int-conversion',
+                '-Wno-implicit-int',
+                '-Wno-return-mismatch',
+                '-Wno-declaration-missing-parameter-type',
+                '-Wno-discarded-qualifiers',
+            ]),
             'CXXFLAGS' => $flags,
-        ];
+        ]);
     }
 
     /**
@@ -232,16 +232,17 @@ final class BuildOptions
      * PHP uses them only to compile the sources of the extension (not in the configure checks), after the flags that config.m4 may set (for example, grpc adds -g -O2).
      * With GCC < 14 calling an undeclared function (for example, one removed in newer PHP versions) is just a warning: the module builds, but it fails at runtime.
      *
-     * @return array{EXTRA_CFLAGS: non-empty-string, EXTRA_CXXFLAGS: non-empty-string}
+     * @return \IPE\Installer\CompilerFlags
      */
     public function getExtraCompilerFlags()
     {
-        $flags = ($this->type === self::TYPE_DEBUG ? '-O0 ' : '') . $this->getDebugInfoFlag();
+        // The optimization level chosen by config.m4 is kept, unless we want a debug build
+        $flags = new CompilerFlags\Value($this->type === self::TYPE_DEBUG ? ['-O0', $this->getDebugInfoFlag()] : [$this->getDebugInfoFlag()]);
 
-        return [
-            'EXTRA_CFLAGS' => "-Werror=implicit-function-declaration {$flags}",
+        return new CompilerFlags([
+            'EXTRA_CFLAGS' => $flags->withAppended(['-Werror=implicit-function-declaration']),
             'EXTRA_CXXFLAGS' => $flags,
-        ];
+        ]);
     }
 
     /**

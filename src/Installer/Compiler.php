@@ -192,11 +192,11 @@ final class Compiler
      */
     private function buildConfigureEnvironment($known, Extension\BuildContext $context)
     {
-        $result = self::mergeFlags(
-            $this->buildOptions->getCompilerFlags($this->buildTools),
-            $known instanceof Extension\ProvidesConfigureEnvironment ? $known->getConfigureEnvironment($context) : []
-        );
-        $result += $this->buildTools->getConfigureEnvironment();
+        $flags = $this->buildOptions->getCompilerFlags($this->buildTools);
+        if ($known instanceof Extension\ProvidesConfigureEnvironment) {
+            $flags = $flags->withAppended(new CompilerFlags($known->getConfigureEnvironment($context)));
+        }
+        $result = $flags->withUserFlags()->toEnvironment() + $this->buildTools->getConfigureEnvironment();
         if ($this->php->getMajorMinorVersion() < 700) {
             $includeDir = $this->buildTools->getIncludeDir();
             if ($includeDir !== '' && $this->fs->isFile("{$includeDir}/ext/pdo/php_pdo_driver.h")) {
@@ -217,37 +217,12 @@ final class Compiler
      */
     private function buildMakeEnvironment($known, Extension\BuildContext $context)
     {
-        return self::mergeFlags(
-            $this->buildOptions->getExtraCompilerFlags(),
-            $known instanceof Extension\ProvidesMakeEnvironment ? $known->getMakeEnvironment($context) : []
-        );
-    }
-
-    /**
-     * The flags of the extension come after the ones of IPE, and the ones of the user come last so that they win.
-     *
-     * @param array<non-empty-string, string> $ipeFlags
-     * @param array<non-empty-string, string> $extensionFlags
-     *
-     * @return array<non-empty-string, string> without empty values
-     */
-    private static function mergeFlags(array $ipeFlags, array $extensionFlags)
-    {
-        foreach ($extensionFlags as $name => $value) {
-            $ipeFlags[$name] = isset($ipeFlags[$name]) ? trim("{$ipeFlags[$name]} {$value}") : $value;
-        }
-        $result = [];
-        foreach ($ipeFlags as $name => $value) {
-            $userFlags = getenv($name);
-            if ($userFlags !== false && $userFlags !== '') {
-                $value = trim("{$value} {$userFlags}");
-            }
-            if ($value !== '') {
-                $result[$name] = $value;
-            }
+        $flags = $this->buildOptions->getExtraCompilerFlags();
+        if ($known instanceof Extension\ProvidesMakeEnvironment) {
+            $flags = $flags->withAppended(new CompilerFlags($known->getMakeEnvironment($context)));
         }
 
-        return $result;
+        return $flags->withUserFlags()->toEnvironment();
     }
 
     /**

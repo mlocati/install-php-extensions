@@ -282,13 +282,11 @@ abstract class CompiledLibrary extends SystemDependency
      *
      * @throws \IPE\Exception\IO
      *
-     * @return non-empty-string
+     * @return string
      */
     protected function getCFlags()
     {
-        $flags = $this->buildOptions->getCompilerFlags($this->buildTools);
-
-        return $flags['CFLAGS'];
+        return (string) $this->buildOptions->getCompilerFlags($this->buildTools)->get('CFLAGS');
     }
 
     /**
