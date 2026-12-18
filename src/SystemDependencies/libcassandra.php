@@ -167,8 +167,8 @@ final class libcassandra extends CompiledLibrary
             '-DCASS_USE_LIBSSH2=OFF',
             '-DCASS_USE_ZLIB=ON',
         ];
-        if ($this->getOpenSSLMajorVersion() >= 4) {
-            // The X509 functions of OpenSSL 4 return const pointers, which the driver assigns to non-const variables.
+        if ($this->getOpenSSLMajorVersion() < 3) {
+            // The driver passes const pointers to X509 functions that accept them only since OpenSSL 3.
             // The driver appends -Werror to CMAKE_CXX_FLAGS: CMAKE_CXX_FLAGS_RELEASE comes after it
             $arguments[] = '-DCMAKE_CXX_FLAGS_RELEASE=-O3 -DNDEBUG -fpermissive -Wno-error';
         }
@@ -180,7 +180,7 @@ final class libcassandra extends CompiledLibrary
     /**
      * @throws \IPE\Exception\IO
      *
-     * @return int 0 if the OpenSSL headers are missing
+     * @return int 0 if the OpenSSL headers are missing or older than 3.0
      */
     private function getOpenSSLMajorVersion()
     {
