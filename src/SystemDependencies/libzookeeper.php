@@ -22,7 +22,7 @@ final class libzookeeper extends CompiledLibrary
      * @internal
      * @var string
      */
-    const VERSION = '3.9.4';
+    const VERSION = '3.9.7';
 
     /**
      * {@inheritdoc}
