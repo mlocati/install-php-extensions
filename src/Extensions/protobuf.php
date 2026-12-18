@@ -5,6 +5,7 @@ namespace IPE\Extensions;
 use IPE\Extension;
 
 final class protobuf extends Extension implements
+    Extension\AvailableAsComposerPackage,
     Extension\AvailableOnPECL,
     Extension\DeclaresDefaultVersion
 {
@@ -42,6 +43,16 @@ final class protobuf extends Extension implements
     public static function getInstalledNames()
     {
         return ['protobuf'];
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * @see \IPE\Extension\AvailableAsComposerPackage::getComposerPackageName()
+     */
+    public static function getComposerPackageName()
+    {
+        return 'google/protobuf-ext';
     }
 
     /**
