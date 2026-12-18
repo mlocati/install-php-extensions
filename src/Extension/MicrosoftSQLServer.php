@@ -17,7 +17,8 @@ abstract class MicrosoftSQLServer extends Extension implements
     DeclaresDefaultVersion,
     DeclaresUnsupportedEnvironments,
     ProvidesSystemPackageNames,
-    RequiresSystemDependencies
+    RequiresSystemDependencies,
+    RequiresSystemDependenciesWithSystemPackage
 {
     /**
      * {@inheritdoc}
@@ -106,6 +107,17 @@ abstract class MicrosoftSQLServer extends Extension implements
      */
     public function getRequiredSystemDependencies($version, Values $options)
     {
+        return [msodbcsql::HANDLE];
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * @see \IPE\Extension\RequiresSystemDependenciesWithSystemPackage::getSystemDependenciesWithSystemPackage()
+     */
+    public function getSystemDependenciesWithSystemPackage()
+    {
+        // The packages of the extensions (like the ones of sury) can't depend on the driver, which isn't free software
         return [msodbcsql::HANDLE];
     }
 
