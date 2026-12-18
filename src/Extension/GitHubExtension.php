@@ -20,7 +20,12 @@ abstract class GitHubExtension extends Extension implements CompiledFromVendorAr
     public function getVendorArchiveVersion($versionRequirements, Option\Values $options)
     {
         if ($versionRequirements === '') {
-            return $this->getLatestGitHubVersion();
+            $latest = $this->getLatestGitHubVersion();
+            if ($latest === '') {
+                throw new Exception\UnsupportedExtension('The extension ' . static::getHandle() . ' can only be installed from GitHub by specifying an exact version number or a commit');
+            }
+
+            return $latest;
         }
         if (!preg_match('/^(\d+(\.\d+)*|[0-9a-f]{40})$/D', $versionRequirements)) {
             throw new Exception\UnsupportedExtension('The extension ' . static::getHandle() . " can only be installed by specifying an exact version number or a commit (you asked for '{$versionRequirements}')");
@@ -79,7 +84,7 @@ abstract class GitHubExtension extends Extension implements CompiledFromVendorAr
     /**
      * Get the version to be installed if the user didn't specify it.
      *
-     * @return non-empty-string
+     * @return string empty string if the version must be specified (for example because another source provides the latest versions)
      */
     abstract protected function getLatestGitHubVersion();
 

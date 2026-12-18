@@ -9,6 +9,7 @@ use IPE\SystemDependencies;
  * @see https://github.com/wikimedia/mediawiki-php-wikidiff2
  */
 final class wikidiff2 extends Extension\GitHubExtension implements
+    Extension\DeclaresDefaultVersion,
     Extension\DeclaresUnsupportedEnvironments,
     Extension\IdentifiedByComposerPackage
 {
@@ -17,12 +18,6 @@ final class wikidiff2 extends Extension\GitHubExtension implements
      * @var string
      */
     const HANDLE = 'wikidiff2';
-
-    /**
-     * @public
-     * @var string
-     */
-    const VERSION = '1.14.2';
 
     /**
      * {@inheritdoc}
@@ -79,6 +74,23 @@ final class wikidiff2 extends Extension\GitHubExtension implements
     /**
      * {@inheritdoc}
      *
+     * The Composer package provides only the versions for PHP 8.2+.
+     *
+     * @see \IPE\Extension\DeclaresDefaultVersion::getDefaultVersionRequirements()
+     */
+    public function getDefaultVersionRequirements()
+    {
+        $phpVersion = $this->php->getMajorMinorVersion();
+        if ($phpVersion <= 702) {
+            return '1.13.0';
+        }
+
+        return $phpVersion <= 801 ? '1.14.1' : '*';
+    }
+
+    /**
+     * {@inheritdoc}
+     *
      * @see \IPE\Extension::getInstalledNames()
      */
     public static function getInstalledNames()
@@ -103,12 +115,8 @@ final class wikidiff2 extends Extension\GitHubExtension implements
      */
     protected function getLatestGitHubVersion()
     {
-        $phpVersion = $this->php->getMajorMinorVersion();
-        if ($phpVersion <= 702) {
-            return '1.13.0';
-        }
-
-        return $phpVersion <= 801 ? '1.14.1' : self::VERSION;
+        // getDefaultVersionRequirements() always provides the version
+        return '';
     }
 
     /**
