@@ -9,6 +9,7 @@ use IPE\OS;
 use IPE\SystemDependencies;
 
 final class grpc extends Extension implements
+    Extension\AvailableAsComposerPackage,
     Extension\AvailableOnPECL,
     Extension\DeclaresDefaultVersion,
     Extension\ProvidesMakeEnvironment,
@@ -55,6 +56,16 @@ final class grpc extends Extension implements
     public static function getInstalledNames()
     {
         return ['grpc'];
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * @see \IPE\Extension\AvailableAsComposerPackage::getComposerPackageName()
+     */
+    public static function getComposerPackageName()
+    {
+        return 'grpc/grpc-php-ext';
     }
 
     /**
