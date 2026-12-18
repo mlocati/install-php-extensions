@@ -46,14 +46,14 @@ final class TensorTest extends TestCase
     }
 
     /**
-     * @return array<array{class-string<\IPE\OS>, int, bool}> the OS, its version, and whether the OpenBLAS headers must be included explicitly
+     * @return array<array{class-string<\IPE\OS>, int, array<string, string>}>
      */
     public static function provideConfigureEnvironment()
     {
         return [
-            [OS\Debian::class, OS\Debian::STRETCH, true],
-            [OS\Debian::class, OS\Debian::BUSTER, false],
-            [OS\Alpine::class, 312, false],
+            [OS\Debian::class, OS\Debian::STRETCH, ['CPPFLAGS' => '-I/usr/include/openblas']],
+            [OS\Debian::class, OS\Debian::BUSTER, []],
+            [OS\Alpine::class, 312, ['CPPFLAGS' => '-DALPINE_LINUX']],
         ];
     }
 
@@ -62,16 +62,15 @@ final class TensorTest extends TestCase
      *
      * @param class-string<\IPE\OS> $osClass
      * @param int $osVersion
-     * @param bool $openBLAS
+     * @param array<string, string> $expected
      *
      * @return void
      */
-    public function testConfigureEnvironment($osClass, $osVersion, $openBLAS)
+    public function testConfigureEnvironment($osClass, $osVersion, array $expected)
     {
         $os = M::mock($osClass);
         self::assertInstanceOf(OS::class, $os);
         $os->shouldReceive('getNumericVersion')->andReturn($osVersion);
-        $expected = $openBLAS ? ['CPPFLAGS' => '-I/usr/include/openblas'] : [];
         self::assertSame($expected, (new tensor(M::mock(PHPInfo::class), $os))->getConfigureEnvironment(self::createBuildContext()));
     }
 

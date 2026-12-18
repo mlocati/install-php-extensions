@@ -129,6 +129,10 @@ final class tensor extends Extension implements
         if ($this->os instanceof OS\Posix\RHELLike) {
             $result['CPPFLAGS'] = '-I/usr/include/openblas';
         }
+        // Since 4.0.0, config.m4 doesn't define ALPINE_LINUX on musl, so kernel/backtrace.c includes the missing execinfo.h
+        if ($this->os instanceof OS\Alpine) {
+            $result['CPPFLAGS'] = '-DALPINE_LINUX';
+        }
         // config.m4 links to libgfortran, which the gcc formula of Homebrew installs in a subdirectory
         if ($this->os instanceof OS\MacOS) {
             $result['LDFLAGS'] = '-L' . $this->os->getSystemPackager()->getFormulaPrefix('gcc') . '/lib/gcc/current';
