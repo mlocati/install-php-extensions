@@ -30,7 +30,7 @@ final class cassandra extends Extension implements
     const HANDLE = 'cassandra';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const SCYLLADB_VERSION = '1.5.1';
@@ -38,7 +38,7 @@ final class cassandra extends Extension implements
     /**
      * The last commit that can be built with phpize: the following ones evolved into the ScyllaDB driver.
      *
-     * @public
+     * @internal
      * @var string
      */
     const NANO_COMMIT = '1cf12c5ce49ed43a2c449bee4b7b23ce02a37bf0';

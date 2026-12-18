@@ -27,7 +27,7 @@ final class pdo_snowflake extends Extension implements
     const HANDLE = 'pdo_snowflake';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '4.3.1';

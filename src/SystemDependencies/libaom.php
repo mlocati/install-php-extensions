@@ -16,7 +16,7 @@ class libaom extends CompiledLibrary
     const HANDLE = 'lib-aom';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '3.12.0';

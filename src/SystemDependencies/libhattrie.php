@@ -17,7 +17,7 @@ final class libhattrie extends CompiledLibrary
     const HANDLE = 'lib-hattrie';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '0.7.1';

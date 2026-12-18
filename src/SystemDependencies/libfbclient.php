@@ -23,13 +23,13 @@ final class libfbclient extends CompiledLibrary
     const HANDLE = 'lib-fbclient';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '5.0.4.1812-0';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION_OLD = '2.5.9.27139-0';

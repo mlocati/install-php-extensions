@@ -16,7 +16,7 @@ final class libip2location extends CompiledLibrary
     const HANDLE = 'lib-ip2location';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '8.7.0';

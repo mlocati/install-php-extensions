@@ -19,7 +19,7 @@ final class libthai extends CompiledLibrary
     const HANDLE = 'lib-thai';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '0.1.30';

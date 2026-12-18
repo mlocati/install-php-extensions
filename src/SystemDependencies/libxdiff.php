@@ -14,7 +14,7 @@ final class libxdiff extends CompiledLibrary
     const HANDLE = 'lib-xdiff';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '0.23';

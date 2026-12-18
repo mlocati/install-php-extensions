@@ -18,7 +18,7 @@ class libyuv extends CompiledLibrary
     /**
      * The upstream project doesn't publish releases: this is a commit hash.
      *
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = 'd359a9f922af840b043535d43cf9d38b220d102e';

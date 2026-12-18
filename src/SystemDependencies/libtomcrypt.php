@@ -16,7 +16,7 @@ final class libtomcrypt extends CompiledLibrary
     const HANDLE = 'lib-tomcrypt';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '1.18.2';

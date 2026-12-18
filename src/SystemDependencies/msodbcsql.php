@@ -34,7 +34,7 @@ final class msodbcsql extends SystemDependency
     /**
      * The version of the APK package of the driver 18, and the path where Microsoft publishes it.
      *
-     * @public
+     * @internal
      * @var string
      */
     const APK_VERSION_18 = '18.7.1.1-1@ade174b7-8cea-4543-91a6-c33ae320c2f0';
@@ -42,7 +42,7 @@ final class msodbcsql extends SystemDependency
     /**
      * The version of the APK package of the driver 17, and the path where Microsoft publishes it.
      *
-     * @public
+     * @internal
      * @var string
      */
     const APK_VERSION_17 = '17.11.1.1-1@607ebe2c-e17c-4c34-b367-10a75b83bef9';
@@ -50,7 +50,7 @@ final class msodbcsql extends SystemDependency
     /**
      * The newest version of the driver 18 that doesn't require libstdc++ 11, which is available since Alpine 3.16.
      *
-     * @public
+     * @internal
      * @var string
      */
     const APK_VERSION_18_OLD_LIBSTDCPP = '18.3.3.1-1@3/5/5/355d7943-a338-41a7-858d-53b259ea33f5';
@@ -58,7 +58,7 @@ final class msodbcsql extends SystemDependency
     /**
      * The newest version of the driver 17 that doesn't require libstdc++ 11, which is available since Alpine 3.16.
      *
-     * @public
+     * @internal
      * @var string
      */
     const APK_VERSION_17_OLD_LIBSTDCPP = '17.10.6.1-1@e/4/e/e4e67866-dffd-428c-aac7-8d28ddafb39b';

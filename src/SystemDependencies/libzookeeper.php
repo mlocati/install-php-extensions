@@ -19,7 +19,7 @@ final class libzookeeper extends CompiledLibrary
     const HANDLE = 'lib-zookeeper';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '3.9.4';

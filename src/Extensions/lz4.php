@@ -21,7 +21,7 @@ final class lz4 extends Extension\GitHubExtension implements
     const HANDLE = 'lz4';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '0.8.0';

@@ -20,7 +20,7 @@ final class spx extends Extension\GitHubExtension implements
     const HANDLE = 'spx';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '0.4.22';

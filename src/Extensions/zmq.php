@@ -20,7 +20,7 @@ final class zmq extends Extension\GitHubExtension implements Extension\PatchesSo
     const HANDLE = 'zmq';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const COMMIT = '616b6c64ffd3866ed038615494306dd464ab53fc';

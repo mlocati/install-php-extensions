@@ -30,7 +30,7 @@ final class snuffleupagus extends Extension\GitHubExtension implements
     const OPTION_ALLOW_IPE = 'allow-ipe';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '0.14.0';

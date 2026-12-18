@@ -19,7 +19,7 @@ final class libdatrie extends CompiledLibrary
     const HANDLE = 'lib-datrie';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '0.2.14';

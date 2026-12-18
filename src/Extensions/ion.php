@@ -25,7 +25,7 @@ final class ion extends Extension implements
     const HANDLE = 'ion';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const IONC_VERSION = '1.1.6';

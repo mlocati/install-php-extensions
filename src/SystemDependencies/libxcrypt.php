@@ -19,7 +19,7 @@ final class libxcrypt extends CompiledLibrary
     const HANDLE = 'lib-xcrypt';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '4.5.2';

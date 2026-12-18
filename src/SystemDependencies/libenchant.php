@@ -19,7 +19,7 @@ final class libenchant extends CompiledLibrary
     const HANDLE = 'lib-enchant';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '1.6.1';

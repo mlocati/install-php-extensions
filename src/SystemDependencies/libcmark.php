@@ -16,7 +16,7 @@ final class libcmark extends CompiledLibrary
     const HANDLE = 'lib-cmark';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '0.31.2';

@@ -18,7 +18,7 @@ final class geos extends Extension\GitHubExtension implements Extension\Declares
     const HANDLE = 'geos';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const COMMIT = '1a1c6a95697359892886a2050570007754ce575e';

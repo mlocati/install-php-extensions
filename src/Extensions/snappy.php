@@ -20,7 +20,7 @@ final class snappy extends Extension\GitHubExtension implements
     const HANDLE = 'snappy';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '0.2.3';

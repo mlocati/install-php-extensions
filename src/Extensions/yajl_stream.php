@@ -20,7 +20,7 @@ final class yajl_stream extends Extension\GitHubExtension implements
     const HANDLE = 'yajl_stream';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '0.1.0';

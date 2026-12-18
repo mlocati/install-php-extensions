@@ -16,7 +16,7 @@ final class libtommath extends CompiledLibrary
     const HANDLE = 'lib-tommath';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '1.3.0';

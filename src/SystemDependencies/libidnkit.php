@@ -18,7 +18,7 @@ class libidnkit extends CompiledLibrary
     const HANDLE = 'lib-idnkit';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '2.3';

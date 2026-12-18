@@ -24,7 +24,7 @@ final class v8js extends Extension\GitHubExtension implements
     const HANDLE = 'v8js';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const COMMIT = '8a39efa3cf3b275e402ddf3c4f6b611a5f69a499';

@@ -19,7 +19,7 @@ final class libgearman extends CompiledLibrary
     const HANDLE = 'lib-gearman';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '2.2.0';

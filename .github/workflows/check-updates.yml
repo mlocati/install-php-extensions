@@ -1,0 +1,81 @@
+name: Check updates
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-updates
+
+env:
+  # https://t.me/docker_php_extension_installer
+  TELEGRAM_CHANNEL: "-1001237152521"
+
+jobs:
+  check:
+    name: Check the hardcoded versions
+    runs-on: ubuntu-latest
+    steps:
+      -
+        name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: curl
+          coverage: none
+          tools: none
+      -
+        name: Checkout
+        uses: actions/checkout@v7
+      -
+        name: Restore state
+        uses: actions/cache/restore@v6
+        with:
+          path: check-updates-state.json
+          key: check-updates-state-${{ github.run_id }}
+          restore-keys: check-updates-state-
+      -
+        name: Check
+        id: check
+        run: php ./scripts/check-updates.php --state-file=check-updates-state.json
+      -
+        name: Notify
+        id: notify
+        if: always() && steps.check.outputs.message != ''
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          MESSAGE: |
+            ${{ steps.check.outputs.message }}
+
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: >
+          curl -fsS "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage"
+          --data-urlencode "chat_id=${TELEGRAM_CHANNEL}"
+          --data-urlencode "text=${MESSAGE}"
+          --data "disable_web_page_preview=true"
+          > /dev/null
+      -
+        name: Notify failure
+        if: failure() && steps.check.outputs.completed != 'yes'
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          MESSAGE: |
+            Checking the updates of the install-php-extensions dependencies failed
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: >
+          curl -fsS "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage"
+          --data-urlencode "chat_id=${TELEGRAM_CHANNEL}"
+          --data-urlencode "text=${MESSAGE}"
+          > /dev/null
+      -
+        name: Save state
+        # If the notification failed, the new versions will be notified again
+        if: always() && steps.check.outputs.completed == 'yes' && steps.notify.outcome != 'failure'
+        uses: actions/cache/save@v6
+        with:
+          path: check-updates-state.json
+          key: check-updates-state-${{ github.run_id }}

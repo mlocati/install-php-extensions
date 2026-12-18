@@ -29,3 +29,8 @@ The repository has release immutability enabled: once published, the tag and the
 ## CONTRIBUTING.md
 
 When the Tests workflow runs on the `main` branch (except for pull requests), after PHPUnit it updates the automatically generated sections of `CONTRIBUTING.md` with `scripts/update-contributing.php`: if they changed, it commits them and pushes the commit to the `main` branch (so the rules that protect the branch must allow it).
+
+## Hardcoded versions
+
+Every day, the [Check updates workflow](.github/workflows/check-updates.yml) runs `scripts/check-updates.php`, which notifies on Telegram the new versions of what IPE downloads with a hardcoded version (the `VERSION`/`COMMIT` constants of the extensions and of the system dependencies).
+When you add one of those constants, mark it as `@internal` and add to that script where to find its latest version (or why it must not be upgraded): the script fails if a constant is not handled.

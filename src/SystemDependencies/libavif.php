@@ -21,7 +21,7 @@ class libavif extends CompiledLibrary
     const HANDLE = 'lib-avif';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '1.3.0';

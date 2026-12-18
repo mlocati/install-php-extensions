@@ -19,7 +19,7 @@ final class libcassandra extends CompiledLibrary
     const HANDLE = 'lib-cassandra';
 
     /**
-     * @public
+     * @internal
      * @var string
      */
     const VERSION = '2.17.1';
