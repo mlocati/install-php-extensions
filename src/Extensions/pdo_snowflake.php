@@ -30,7 +30,7 @@ final class pdo_snowflake extends Extension implements
      * @internal
      * @var string
      */
-    const VERSION = '4.3.1';
+    const VERSION = '4.4.0';
 
     /**
      * @public
