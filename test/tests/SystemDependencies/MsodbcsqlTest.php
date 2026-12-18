@@ -388,8 +388,8 @@ final class MsodbcsqlTest extends TestCase
         return [
             [310, 703, 'e/4/e/e4e67866-dffd-428c-aac7-8d28ddafb39b/msodbcsql17_17.10.6.1-1'],
             [315, 804, '3/5/5/355d7943-a338-41a7-858d-53b259ea33f5/msodbcsql18_18.3.3.1-1'],
-            [316, 703, '607ebe2c-e17c-4c34-b367-10a75b83bef9/msodbcsql17_17.11.1.1-1'],
-            [316, 804, 'ade174b7-8cea-4543-91a6-c33ae320c2f0/msodbcsql18_18.7.1.1-1'],
+            [316, 703, '01432586-9668-4062-a363-adc7810ae83e/msodbcsql17_17.12.1.1-1'],
+            [316, 804, '5b705670-6f53-4df8-a084-d6c6098d95d7/msodbcsql18_18.7.2.1-1'],
         ];
     }
 
