@@ -2,6 +2,7 @@
 
 namespace IPE\SystemDependencies;
 
+use IPE\Exception;
 use IPE\Installer\State;
 use IPE\OS;
 use IPE\SystemDependency;
@@ -46,6 +47,10 @@ final class libgeoip extends SystemDependency
         }
         if ($this->os instanceof OS\Posix\RHELLike) {
             // Enterprise Linux 9+ doesn't provide GeoIP, but the remi-safe repository of Remi does
+            if ($this->os->getSystemPackager()->findAvailablePackage('GeoIP-devel') === null) {
+                throw new Exception\UnsupportedOS("{$this->os->getDisplayName()} doesn't provide the GeoIP library (on Enterprise Linux 9 and later, enable the remi-safe repository of Remi)");
+            }
+
             return new Packages(
                 ['GeoIP'],
                 ['GeoIP-devel']

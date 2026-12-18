@@ -47,6 +47,7 @@ final class geoip extends Extension implements
     public static function getUnsupportedEnvironments()
     {
         return [
+            'amzn' => "this system doesn't provide the GeoIP library",
             'macos' => "Homebrew doesn't provide the GeoIP library",
         ];
     }
