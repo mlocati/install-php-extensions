@@ -7,6 +7,7 @@ use IPE\Option;
 use IPE\SystemDependencies;
 
 final class maxminddb extends Extension implements
+    Extension\AvailableAsComposerPackage,
     Extension\AvailableOnPECL,
     Extension\RequiresSystemDependencies
 {
@@ -44,6 +45,16 @@ final class maxminddb extends Extension implements
     public static function getInstalledNames()
     {
         return ['maxminddb'];
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * @see \IPE\Extension\AvailableAsComposerPackage::getComposerPackageName()
+     */
+    public static function getComposerPackageName()
+    {
+        return 'maxmind-db/reader-ext';
     }
 
     /**
