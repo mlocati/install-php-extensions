@@ -5,6 +5,7 @@ namespace IPE\Extensions;
 use IPE\Extension;
 
 final class operator extends Extension implements
+    Extension\AvailableAsComposerPackage,
     Extension\AvailableOnPECL,
     Extension\DeclaresDefaultVersion,
     Extension\DeclaresThreadSafetySupport
@@ -43,6 +44,16 @@ final class operator extends Extension implements
     public static function getInstalledNames()
     {
         return ['operator'];
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * @see \IPE\Extension\AvailableAsComposerPackage::getComposerPackageName()
+     */
+    public static function getComposerPackageName()
+    {
+        return 'jblo/operator';
     }
 
     /**
