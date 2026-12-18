@@ -9,6 +9,7 @@ use IPE\OS;
 use IPE\SystemDependencies;
 
 final class tensor extends Extension implements
+    Extension\AvailableAsComposerPackage,
     Extension\AvailableOnPECL,
     Extension\DeclaresDefaultVersion,
     Extension\PatchesSourceCode,
@@ -49,6 +50,16 @@ final class tensor extends Extension implements
     public static function getInstalledNames()
     {
         return ['tensor'];
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * @see \IPE\Extension\AvailableAsComposerPackage::getComposerPackageName()
+     */
+    public static function getComposerPackageName()
+    {
+        return 'rubix/tensor_ext';
     }
 
     /**
