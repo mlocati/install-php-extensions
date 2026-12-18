@@ -7,6 +7,7 @@ use IPE\Option;
 use IPE\SystemDependencies;
 
 final class geoip extends Extension implements
+    Extension\AvailableAsComposerPackage,
     Extension\AvailableOnPECL,
     Extension\DeclaresDefaultVersion,
     Extension\DeclaresUnsupportedEnvironments,
@@ -35,7 +36,7 @@ final class geoip extends Extension implements
      */
     public static function getSupportedPHPVersions()
     {
-        return ['5.5', '5.6', '7.0', '7.1', '7.2', '7.3', '7.4'];
+        return ['5.5', '5.6', '7.0', '7.1', '7.2', '7.3', '7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6'];
     }
 
     /**
@@ -58,6 +59,16 @@ final class geoip extends Extension implements
     public static function getInstalledNames()
     {
         return ['geoip'];
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * @see \IPE\Extension\AvailableAsComposerPackage::getComposerPackageName()
+     */
+    public static function getComposerPackageName()
+    {
+        return 'rlerdorf/geoip';
     }
 
     /**
@@ -87,7 +98,8 @@ final class geoip extends Extension implements
      */
     public function getDefaultVersionRequirements()
     {
-        return '@beta';
+        // The version on Packagist (1.4.0) can't be compiled with PHP 7
+        return $this->php->getMajorMinorVersion() < 800 ? '1.1.1' : '';
     }
 
     /**
