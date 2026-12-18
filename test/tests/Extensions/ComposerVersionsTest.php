@@ -2,6 +2,7 @@
 
 namespace IPE\Test\Extensions;
 
+use IPE\Extensions\cassandra;
 use IPE\Extensions\lz4;
 use IPE\Extensions\snappy;
 use IPE\Extensions\spx;
@@ -20,6 +21,8 @@ final class ComposerVersionsTest extends TestCase
     public static function provideComposerVersions()
     {
         return [
+            [cassandra::class, 'v1.5.1', '1.5.1'],
+            [cassandra::class, 'v1.0.0-beta', ''],
             [lz4::class, '0.8.0', '0.8.0'],
             [lz4::class, '0.4.4+pie', '0.4.4'],
             [lz4::class, 'dev-master', ''],

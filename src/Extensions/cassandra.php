@@ -19,8 +19,10 @@ use IPE\SystemDependencies;
  */
 final class cassandra extends Extension implements
     Extension\BuildsModule,
+    Extension\DeclaresDefaultVersion,
     Extension\DeclaresUnsupportedEnvironments,
     Extension\DependsOnExtensions,
+    Extension\IdentifiedByComposerPackage,
     Extension\RequiresSystemDependencies
 {
     /**
@@ -28,12 +30,6 @@ final class cassandra extends Extension implements
      * @var string
      */
     const HANDLE = 'cassandra';
-
-    /**
-     * @internal
-     * @var string
-     */
-    const SCYLLADB_VERSION = '1.5.1';
 
     /**
      * The last commit that can be built with phpize: the following ones evolved into the ScyllaDB driver.
@@ -89,6 +85,38 @@ final class cassandra extends Extension implements
     /**
      * {@inheritdoc}
      *
+     * @see \IPE\Extension\DeclaresDefaultVersion::getDefaultVersionRequirements()
+     */
+    public function getDefaultVersionRequirements()
+    {
+        return $this->usesScyllaDBDriver() ? '*' : '';
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * @see \IPE\Extension\IdentifiedByComposerPackage::getIdentifyingComposerPackageName()
+     */
+    public static function getIdentifyingComposerPackageName()
+    {
+        return 'codelieutenant/scylla-driver';
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * @see \IPE\Extension\IdentifiedByComposerPackage::getExtensionVersionFromComposerVersion()
+     */
+    public function getExtensionVersionFromComposerVersion($composerVersion)
+    {
+        $matches = null;
+
+        return preg_match('/^v(\d+(\.\d+)*)$/D', $composerVersion, $matches) ? $matches[1] : '';
+    }
+
+    /**
+     * {@inheritdoc}
+     *
      * @see \IPE\Extension\DependsOnExtensions::getRequiredExtensions()
      */
     public function getRequiredExtensions($version)
@@ -130,11 +158,11 @@ final class cassandra extends Extension implements
     public function getBinaryArchiveURL($versionRequirements)
     {
         if ($this->usesScyllaDBDriver()) {
-            if ($versionRequirements !== '' && !preg_match('/^\d+(\.\d+)*$/D', $versionRequirements)) {
+            if (!preg_match('/^\d+(\.\d+)*$/D', $versionRequirements)) {
                 throw new Exception\UnsupportedExtension("The extension cassandra can only be installed by specifying an exact version number (you asked for '{$versionRequirements}')");
             }
 
-            return 'https://github.com/he4rt/scylladb-php-driver/archive/refs/tags/v' . ($versionRequirements === '' ? self::SCYLLADB_VERSION : $versionRequirements) . '.tar.gz';
+            return "https://github.com/he4rt/scylladb-php-driver/archive/refs/tags/v{$versionRequirements}.tar.gz";
         }
         if ($versionRequirements !== '') {
             throw new Exception\UnsupportedExtension("It's not possible to choose the version of the extension cassandra in this environment (you asked for '{$versionRequirements}')");

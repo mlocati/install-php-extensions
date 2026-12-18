@@ -247,7 +247,6 @@ function getSources(): array
 
     return [
         Extensions\cassandra::class . '::NANO_COMMIT' => new Frozen('the following commits evolved into the ScyllaDB driver'),
-        Extensions\cassandra::class . '::SCYLLADB_VERSION' => new GitTags('https://github.com/he4rt/scylladb-php-driver'),
         Extensions\geos::class . '::COMMIT' => new GitRef('https://github.com/libgeos/php-geos', 'HEAD', 'https://github.com/libgeos/php-geos/commits'),
         Extensions\ion::class . '::IONC_VERSION' => new GitTags('https://github.com/amzn/ion-c', '/^v1\.4\.0$/'),
         Extensions\lz4::class . '::VERSION' => new GitTags('https://github.com/kjdev/php-ext-lz4'),
@@ -558,7 +557,7 @@ function setGitHubOutput(string $name, string $value): void
 
 /**
  * @example 'IPE\SystemDependencies\libthai::VERSION' => 'libthai'
- * @example 'IPE\Extensions\cassandra::SCYLLADB_VERSION' => 'cassandra (SCYLLADB_VERSION)'
+ * @example 'IPE\Extensions\ion::IONC_VERSION' => 'ion (IONC_VERSION)'
  */
 function describeConstant(string $constant): string
 {
