@@ -22,7 +22,7 @@ final class libcassandra extends CompiledLibrary
      * @internal
      * @var string
      */
-    const VERSION = '2.17.1';
+    const VERSION = '2.17.2';
 
     /**
      * {@inheritdoc}
