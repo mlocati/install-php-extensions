@@ -21,7 +21,7 @@ final class geos extends Extension\GitHubExtension implements Extension\Declares
      * @internal
      * @var string
      */
-    const COMMIT = '1a1c6a95697359892886a2050570007754ce575e';
+    const COMMIT = 'e2acd11f404e8b2e589857d1e45dd0637383759f';
 
     /**
      * {@inheritdoc}
