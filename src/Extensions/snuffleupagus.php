@@ -2,6 +2,7 @@
 
 namespace IPE\Extensions;
 
+use IPE\Exception;
 use IPE\Extension;
 use IPE\Option;
 use IPE\SystemDependencies;
@@ -33,7 +34,7 @@ final class snuffleupagus extends Extension\GitHubExtension implements
      * @internal
      * @var string
      */
-    const VERSION = '0.14.0';
+    const VERSION = '0.15.0';
 
     /**
      * The functions that IPE never uses, so they don't need exceptions.
@@ -101,6 +102,21 @@ final class snuffleupagus extends Extension\GitHubExtension implements
         return [
             new Option\CustomOption(self::OPTION_ALLOW_IPE, 'Let install-php-extensions bypass the default rules (any PHP code could do the same by using its files: delete install-php-extensions when you no longer need it)', false),
         ];
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * @see \IPE\Extension\GitHubExtension::getVendorArchiveVersion()
+     */
+    public function getVendorArchiveVersion($versionRequirements, Option\Values $options)
+    {
+        $version = parent::getVendorArchiveVersion($versionRequirements, $options);
+        if ($this->php->isThreadSafe() && preg_match('/^\d+(\.\d+)*$/D', $version) && version_compare($version, '0.15.0') < 0) {
+            throw new Exception\UnsupportedExtension("snuffleupagus supports the thread-safe builds of PHP since version 0.15.0 (you asked for {$version})");
+        }
+
+        return $version;
     }
 
     /**
@@ -298,7 +314,8 @@ final class snuffleupagus extends Extension\GitHubExtension implements
      */
     public function supportsZTS()
     {
-        return false;
+        // The default versions for PHP 8.1 and earlier are older than 0.15.0
+        return $this->php->getMajorMinorVersion() >= 802;
     }
 
     /**

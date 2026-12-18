@@ -2,6 +2,7 @@
 
 namespace IPE\Test\Extensions;
 
+use IPE\Exception;
 use IPE\Extensions\snuffleupagus;
 use IPE\Filesystem;
 use IPE\Option\Values;
@@ -178,6 +179,24 @@ EOT;
         $rules = $this->prepare(new Values(), '0.9.0', 704);
         self::assertStringContainsString('sp.disable_function.function("mail").param("additional_parameters")', $rules);
         self::assertStringContainsString($command, $rules);
+    }
+
+    /**
+     * @return void
+     */
+    public function testThreadSafety()
+    {
+        $php = M::mock(PHPInfo::class);
+        $php->shouldReceive('getMajorMinorVersion')->andReturn(801, 802);
+        $php->shouldReceive('isThreadSafe')->andReturn(true);
+        $extension = new snuffleupagus($php, M::mock(OS::class));
+        self::assertFalse($extension->supportsZTS());
+        self::assertTrue($extension->supportsZTS());
+        self::assertTrue($extension->supportsNTS());
+        self::assertSame('0.15.0', $extension->getVendorArchiveVersion('0.15.0', new Values()));
+        self::assertSame(str_repeat('a', 40), $extension->getVendorArchiveVersion(str_repeat('a', 40), new Values()));
+        $this->expectException(Exception\UnsupportedExtension::class);
+        $extension->getVendorArchiveVersion('0.14.0', new Values());
     }
 
     /**
