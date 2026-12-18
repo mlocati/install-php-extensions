@@ -28,7 +28,7 @@ final class ion extends Extension implements
      * @internal
      * @var string
      */
-    const IONC_VERSION = '1.1.6';
+    const IONC_VERSION = '1.1.7';
 
     /**
      * {@inheritdoc}
