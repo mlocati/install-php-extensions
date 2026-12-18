@@ -289,14 +289,15 @@ final class msodbcsql extends SystemDependency
         ], true);
         $major = strtok($version, '.');
         $file = $state->getVolatileDir()->createSubdir() . '/msodbcsql.apk';
+        $url = "https://download.microsoft.com/download/{$path}/msodbcsql{$major}_{$version}_{$architecture}.apk";
         try {
-            $this->downloader->saveAs("https://download.microsoft.com/download/{$path}/msodbcsql{$major}_{$version}_{$architecture}.apk", $file);
+            $this->downloader->saveAs($url, $file);
         } catch (Exception\IO\NotFound $_) {
             throw new Exception\UnsupportedOS("The Microsoft ODBC Driver {$major} for SQL Server is not available for " . $this->php->describeArchitecture());
         }
         list($rc) = $this->os->getFilesystem()->run(Command::create('apk', ['add', '--allow-untrusted', $file])->withOutput(Command::OUTPUT_SHOW));
         if ($rc !== 0) {
-            throw new Exception\SystemPackager('Failed to install the Microsoft ODBC Driver for SQL Server');
+            throw new Exception\SystemPackager("apk failed to install the Microsoft ODBC Driver for SQL Server downloaded from {$url}");
         }
     }
 
