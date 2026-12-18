@@ -24,7 +24,7 @@ final class lz4 extends Extension\GitHubExtension implements
      * @internal
      * @var string
      */
-    const VERSION = '0.8.0';
+    const VERSION = '0.8.2';
 
     /**
      * {@inheritdoc}
