@@ -9,6 +9,7 @@ use IPE\Extension\Registry;
 use IPE\OS;
 use IPE\PHPInfo;
 use IPE\Service\JSON;
+use IPE\Test\Support\ResolverTest\FakeComposerNameExtension;
 use IPE\Test\Support\TestCase;
 use Mockery as M;
 
@@ -30,6 +31,7 @@ final class ComposerRequirementsTest extends TestCase
         $app->instance(OS::class, M::mock(OS::class));
         $registry = new Registry($app);
         $registry->registerDefaultExtensions();
+        $registry->registerClass(FakeComposerNameExtension::class);
 
         return new ComposerRequirements(self::createLocalFilesystem(), $php, $registry, $options === null ? new Asked\Resolver\Options() : $options, new \IPE\Logger());
     }
@@ -151,6 +153,16 @@ final class ComposerRequirementsTest extends TestCase
         $asked = self::create()->getAskedExtensions($file, '', true, [new Asked\FromHandle('lzf', '^2'), new Asked\FromComposer('APCu/apcu', '^4'), new Asked\FromComposer('php/bcmath')], ['mcrypt' => ['some-option' => 'value']]);
         self::assertSame(['mcrypt' => ''], self::describe($asked));
         self::assertSame(['some-option' => 'value'], $asked[0]->getOptions());
+    }
+
+    /**
+     * @return void
+     */
+    public function testExtensionThatRequiresTheComposerName()
+    {
+        $file = self::writeJson(['require' => ['ext-bar' => '^1']]);
+        self::assertSame(['foo/bar' => '^1'], self::describe(self::create()->getAskedExtensions($file, '', true)));
+        self::assertSame([], self::create()->getAskedExtensions($file, '', true, [new Asked\FromComposer('foo/bar')]));
     }
 
     /**

@@ -30,7 +30,7 @@ final class FromHandle implements Asked
      */
     public function __construct($handle, $versionRequirements, array $options = [])
     {
-        if (!preg_match(Extension::RX_VALID_HANDLE, $handle)) {
+        if (!preg_match(Extension::RX_VALID_HANDLE, $handle) && !preg_match(Extension\Version\Lister\Composer::RX_VALID_FULLNAME, $handle)) {
             throw new Exception\InvalidArgument('$handle must be the handle that identifies an extension');
         }
         $this->handle = $handle;

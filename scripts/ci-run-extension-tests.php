@@ -265,6 +265,18 @@ function getHandle(string $argument, array $extensionClasses): string
 }
 
 /**
+ * The path (relative to test/extensions) of the test of an extension: it's named after the class, since the handles may contain slashes.
+ *
+ * @param list<class-string<Extension>> $extensionClasses
+ */
+function getTestFile(string $handle, array $extensionClasses): string
+{
+    $class = array_find($extensionClasses, static fn (string $class): bool => $class::getHandle() === $handle);
+
+    return ($class === null ? $handle : new \ReflectionClass($class)->getShortName()) . '.php';
+}
+
+/**
  * Run a command in the container of a Docker image, or on this host.
  *
  * @param non-empty-list<string> $arguments
@@ -381,11 +393,12 @@ function runTest(string $description, TestEnvironment $environment, string $phar
         }
         $result = RESULT_PASSED;
         foreach ($installed as $handle) {
-            if (!is_file(ROOT_DIR . "/test/extensions/{$handle}.php")) {
+            $testFile = getTestFile($handle, $extensionClasses);
+            if (!is_file(ROOT_DIR . "/test/extensions/{$testFile}")) {
                 continue;
             }
             // Otherwise the New Relic agent launches its daemon
-            [$rc, $output] = execute($environment, [$php, '-d', 'newrelic.daemon.dont_launch=3', "{$testDir}/{$handle}.php"], $bindNow + ['TEST_IPE_OPTIONS' => json_encode($options, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), 'TEST_IPE_REPORT' => $report]);
+            [$rc, $output] = execute($environment, [$php, '-d', 'newrelic.daemon.dont_launch=3', "{$testDir}/{$testFile}"], $bindNow + ['TEST_IPE_OPTIONS' => json_encode($options, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), 'TEST_IPE_REPORT' => $report]);
             if ($rc !== 0) {
                 printError('Test failed', count($extensions) === 1 ? "{$description} ({$name})" : "{$handle} in {$description} ({$name})");
                 printGroup("Test output (exit code {$rc})", $output);

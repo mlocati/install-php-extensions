@@ -31,6 +31,7 @@ use IPE\Test\Support\DependencyInstallerTest\FakePackager;
 use IPE\Test\Support\ResolverTest\FakeBinaryAndPECLExtension;
 use IPE\Test\Support\ResolverTest\FakeBinaryExtension;
 use IPE\Test\Support\ResolverTest\FakeBinaryInstallerExtension;
+use IPE\Test\Support\ResolverTest\FakeComposerNameExtension;
 use IPE\Test\Support\ResolverTest\FakeConflictsExtension;
 use IPE\Test\Support\ResolverTest\FakeDefaultVersionExtension;
 use IPE\Test\Support\ResolverTest\FakeDependentExtensionA;
@@ -695,6 +696,33 @@ final class ResolverTest extends TestCase
         } catch (Exception\UnsupportedExtension $x) {
             self::assertSame('Unable to find a suitable version of foo/bar in the Composer repositories: no version is compatible with PHP 5.4.0 (the newest, v1.2.3, requires PHP >=5.5)', $x->getMessage());
         }
+    }
+
+    /**
+     * @return void
+     */
+    public function testExtensionThatRequiresTheComposerName()
+    {
+        $php = self::createPHP('8.3.0');
+        $os = self::createOS();
+        $state = new State($php, self::$fs);
+        $extension = new FakeComposerNameExtension($php, $os);
+        $resolved = self::resolveOne(self::createResolver($php, null, [$extension]), new Asked\FromComposer('foo/bar', ''), $state);
+        self::assertSame($extension, $resolved->getKnownExtension());
+        self::assertSame('foo/bar', $resolved->getName());
+        self::assertSame('1.2.3', $resolved->getVersion());
+        // Required by another extension, with its handle or with the name seen by PHP
+        foreach (['foo/bar', 'bar'] as $required) {
+            $dependent = new FakeDependentExtensionA($php, $os, [$required]);
+            $names = array_map(
+                static function (Resolved $resolved) { return $resolved->getName(); },
+                self::createResolver($php, null, [$extension, $dependent])->resolveAskedExtensions([new Asked\FromHandle($dependent::getHandle(), '')], $state)
+            );
+            self::assertSame(['foo/bar', $dependent::getHandle()], $names);
+        }
+        $this->expectException(Exception\UnsupportedExtension::class);
+        $this->expectExceptionMessage("'bar' is the handle of an unknown extension (did you mean foo/bar?)");
+        self::createResolver($php, null, [$extension])->resolveAskedExtensions([new Asked\FromHandle('bar', '')], $state);
     }
 
     /**

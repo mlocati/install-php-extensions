@@ -231,12 +231,12 @@ function resolveArchitectures(string $name): array
  */
 function getChangedExtensionHandle(string $path, array $extensionClasses): ?string
 {
-    if (!preg_match('_^(?:src/Extensions|test/extensions)/(?<handle>[^/]+)(?:\.php$|/)_', $path, $matches)) {
+    if (!preg_match('_^(?:src/Extensions|test/extensions)/(?<className>[^/]+)(?:\.php$|/)_', $path, $matches)) {
         return null;
     }
-    $handle = $matches['handle'];
+    $class = array_find($extensionClasses, static fn (string $class): bool => new \ReflectionClass($class)->getShortName() === $matches['className']);
 
-    return isset($extensionClasses[$handle]) ? $handle : null;
+    return $class === null ? null : $class::getHandle();
 }
 
 /**

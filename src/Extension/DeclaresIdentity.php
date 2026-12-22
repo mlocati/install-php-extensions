@@ -12,7 +12,7 @@ interface DeclaresIdentity
      *
      * @return non-empty-string
      *
-     * @example 'xdebug'
+     * @example 'xdebug', 'vendor/name' (for the extensions that implement RequiresComposerName)
      */
     public static function getHandle();
 

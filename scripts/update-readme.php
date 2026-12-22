@@ -90,9 +90,10 @@ function generateExtensionsTable(array $extensionClasses, array $notes, array $p
     foreach ($extensionClasses as $handle => $class) {
         $line = "| {$handle}";
         if (isset($notes[$handle])) {
-            $line .= "[&#x24D8;](#{$handle})";
+            // GitHub strips slashes and dots from the anchors
+            $line .= '[&#x24D8;](#' . str_replace(['/', '.'], '', $handle) . ')';
         }
-        $composerNames = Extension\Registry::getComposerPackageNames($class);
+        $composerNames = array_diff(Extension\Registry::getComposerPackageNames($class), [$handle]);
         if ($composerNames !== []) {
             // GitHub strips <small>
             $line .= '<br><sub>' . implode('<br>', array_map(static fn (string $name): string => escapeTableCell(escapeText($name)), $composerNames)) . '</sub>';
@@ -362,9 +363,12 @@ function describeThreadSafety(string $class): array
 function collectExtensionNotes(array $extensionClasses): array
 {
     $result = [];
+    $classNames = [];
     foreach ($extensionClasses as $handle => $class) {
         $blocks = [];
-        $notesFile = EXTENSION_NOTES_DIR . "/{$handle}.md";
+        $className = new \ReflectionClass($class)->getShortName();
+        $classNames[] = $className;
+        $notesFile = EXTENSION_NOTES_DIR . "/{$className}.md";
         if (is_file($notesFile)) {
             $contents = file_get_contents($notesFile);
             if ($contents === false) {
@@ -385,7 +389,7 @@ function collectExtensionNotes(array $extensionClasses): array
             $result[$handle] = $lines;
         }
     }
-    $unknownNotes = array_diff(array_map(static fn (string $path): string => basename($path, '.md'), glob(EXTENSION_NOTES_DIR . '/*.md') ?: []), array_keys($extensionClasses));
+    $unknownNotes = array_diff(array_map(static fn (string $path): string => basename($path, '.md'), glob(EXTENSION_NOTES_DIR . '/*.md') ?: []), $classNames);
     if ($unknownNotes !== []) {
         throw new \RuntimeException('Notes for unknown extensions: ' . implode(', ', $unknownNotes));
     }

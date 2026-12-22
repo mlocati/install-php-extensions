@@ -24,7 +24,11 @@ final class DefinitionTest extends TestCase
     public function testExtensionDefinition($class)
     {
         $handle = $class::getHandle();
-        self::assertMatchesRegularExpression(Extension::RX_VALID_HANDLE, $handle);
+        if (is_subclass_of($class, Extension\RequiresComposerName::class)) {
+            self::assertSame($class::getComposerPackageName(), $handle);
+        } else {
+            self::assertMatchesRegularExpression(Extension::RX_VALID_HANDLE, $handle);
+        }
         foreach ($class::getSupportedPHPVersions() as $phpVersion) {
             self::assertMatchesRegularExpression('/^[5-9]\.\d+$/D', $phpVersion);
         }
@@ -85,6 +89,9 @@ final class DefinitionTest extends TestCase
      */
     public function testFileNameIsHandle($class)
     {
+        if (is_subclass_of($class, Extension\RequiresComposerName::class)) {
+            self::markTestSkipped('The handle is the name of the Composer package');
+        }
         $fileName = (new \ReflectionClass($class))->getFileName();
         self::assertSame($class::getHandle() . '.php', basename($fileName ?: ''), 'The name of the file must be the handle of the extension');
     }
@@ -201,7 +208,7 @@ final class DefinitionTest extends TestCase
     {
         $expectedFileNames = array_map(
             static function (array $case) {
-                return $case[0]::getHandle() . '.php';
+                return (new \ReflectionClass($case[0]))->getShortName() . '.php';
             },
             self::provideExtensionDefinitions()
         );

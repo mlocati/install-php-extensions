@@ -751,12 +751,14 @@ abstract class Resolver
             if ($this->isUnknownExtensionAlreadyInstalled($handle, $state)) {
                 return null;
             }
+            $similar = $this->registry->getExtensionByInstalledName($handle);
+            $hint = $similar instanceof Extension\RequiresComposerName ? " (did you mean {$similar::getHandle()}?)" : '';
             if ($this->options->isIgnoreUnknownExtensions()) {
-                $this->skip($handle, Extension\Skipped::REASON_UNKNOWN, "Skipping unknown extension with handle {$handle}", $state);
+                $this->skip($handle, Extension\Skipped::REASON_UNKNOWN, "Skipping unknown extension with handle {$handle}{$hint}", $state);
 
                 return null;
             }
-            throw new Exception\UnsupportedExtension("'{$handle}' is the handle of an unknown extension");
+            throw new Exception\UnsupportedExtension("'{$handle}' is the handle of an unknown extension{$hint}");
         }
 
         return $this->resolveKnownExtension($known, $asked->getVersionRequirements(), $asked->getOptions(), $state, self::getHandleOrigins());

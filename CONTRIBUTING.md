@@ -17,7 +17,7 @@ Please don't change them in your pull requests (the tests check it).
 
 The tests of a pull request install some PHP extensions in all the official Docker PHP images where they are supported.
 
-The supported extensions whose files have been changed are tested automatically: `src/Extensions/<handle>.php`, `test/extensions/<handle>.php` and the files in `test/extensions/<handle>/`.
+The supported extensions whose files have been changed are tested automatically: `src/Extensions/<class>.php`, `test/extensions/<class>.php` and the files in `test/extensions/<class>/`.
 
 You can test other extensions by adding to the messages of the commits lines like these:
 
