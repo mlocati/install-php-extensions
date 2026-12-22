@@ -135,7 +135,16 @@ try {
             $builder->setCompressionAlgorithm(Phar::GZ);
             break;
     }
-    echo "Building PHAR. Please wait...\n";
+    echo implode("\n", [
+        'Building PHAR with:',
+        '- version: ' . ($options->getString('version') === '' ? '(not specified)' : $options->getString('version')),
+        '- compression: ' . ($options->getString('compress') === '' ? 'none' : $options->getString('compress')),
+        '- strip PHP files: ' . ($options->getFlag('no-strip') ? 'no' : 'yes'),
+        '- check PHP syntax: ' . ($options->getFlag('no-check') ? 'no' : 'yes'),
+    ]), "\n";
+    if (!$options->getFlag('verbose')) {
+        echo "Please wait...\n";
+    }
     $actualOutputFilename = $builder->build($outputFilename);
     echo "PHAR created: {$actualOutputFilename}\n";
 } catch (IPEException\UserMessage $x) {
