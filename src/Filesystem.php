@@ -130,13 +130,14 @@ interface Filesystem
     /**
      * @param non-empty-string $path
      * @param string $content
+     * @param bool $logContent false to log only the size of the content (big and binary contents are never logged)
      *
      * @throws \IPE\Exception\InvalidArgument
      * @throws \IPE\Exception\IO
      *
      * @return void
      */
-    public function writeFile($path, $content);
+    public function writeFile($path, $content, $logContent = true);
 
     /**
      * Write the remaining content of a stream, without loading it all in memory.

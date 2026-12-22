@@ -123,7 +123,7 @@ final class WithZipExtension extends FormatExtractor
                 if ($contents === false) {
                     throw new Exception\IO("Failed to read ZIP entry {$entryName}");
                 }
-                $localFS->writeFile($targetPath, $contents);
+                $localFS->writeFile($targetPath, $contents, false);
                 $stat = $zip->statIndex($i);
                 if ($stat !== false && $stat['mtime'] > 0) {
                     $localFS->setLastModificationTimestamp($targetPath, $stat['mtime']);

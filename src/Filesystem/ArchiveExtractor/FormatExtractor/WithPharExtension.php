@@ -138,7 +138,7 @@ final class WithPharExtension extends FormatExtractor
                         $this->fs->createDirectory($path);
                     }
                 } else {
-                    $this->fs->writeFile($path, $entry->getContent());
+                    $this->fs->writeFile($path, $entry->getContent(), false);
                     $mtime = $entry->getMTime();
                     if ($mtime > 0) {
                         $this->fs->setLastModificationTimestamp($path, $mtime);

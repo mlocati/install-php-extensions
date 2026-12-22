@@ -83,6 +83,11 @@ final class Command
     private $output = self::OUTPUT_CAPTURE_ALL;
 
     /**
+     * @var bool
+     */
+    private $sensitiveOutput = false;
+
+    /**
      * @param non-empty-string $command
      * @param list<string> $arguments
      * @param bool $raw
@@ -213,6 +218,29 @@ final class Command
         }
         $result = clone $this;
         $result->output = $value;
+
+        return $result;
+    }
+
+    /**
+     * May the output contain sensitive data (so that it must not be logged)?
+     *
+     * @return bool
+     */
+    public function hasSensitiveOutput()
+    {
+        return $this->sensitiveOutput;
+    }
+
+    /**
+     * @param bool $value
+     *
+     * @return self
+     */
+    public function withSensitiveOutput($value = true)
+    {
+        $result = clone $this;
+        $result->sensitiveOutput = $value;
 
         return $result;
     }

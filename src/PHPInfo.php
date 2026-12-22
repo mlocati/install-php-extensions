@@ -237,7 +237,8 @@ class PHPInfo
         $result->extensionDir = self::normalizeDirectory($extensionDir, $fs);
         $defaultIniScanDir = $shift();
         $result->setInstalledExtensions($lines);
-        list($rc, $info) = $fs->run(Service\PHPCommand::createHidingErrors($result->phpBin, ['-i'], $fs)->withOutput(Filesystem\Command::OUTPUT_CAPTURE_STDOUT));
+        // php -i shows also the environment variables
+        list($rc, $info) = $fs->run(Service\PHPCommand::createHidingErrors($result->phpBin, ['-i'], $fs)->withOutput(Filesystem\Command::OUTPUT_CAPTURE_STDOUT)->withSensitiveOutput());
         if ($rc !== 0) {
             throw new Exception\IO('Failed to collect the general info of the specified php.');
         }

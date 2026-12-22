@@ -4,7 +4,10 @@ namespace IPE\Test\Filesystem;
 
 use IPE\Exception;
 use IPE\Filesystem\Command;
+use IPE\Filesystem\Local;
+use IPE\Logger;
 use IPE\Test\Support\LocalFilesystemTest\LocalWithTemporaryDirectoryNotFound;
+use IPE\Test\Support\Log\Console;
 use IPE\Test\Support\TestCase;
 
 final class LocalTest extends TestCase
@@ -444,6 +447,73 @@ EOT
         list($rc, $output) = $fs->run(Command::create(PHP_BINARY, ['-n', '-r', $code]));
         self::assertSame(0, $rc);
         self::assertCount(4000, explode("\n", $output));
+    }
+
+    /**
+     * @return void
+     */
+    public function testRunLogsTheOutputInsteadOfTheTemporaryFile()
+    {
+        $console = new Console(true);
+        $fs = new Local(new Logger($console), IPE_TEST_TMPDIR);
+        $code = 'echo str_repeat(chr(195) . chr(168), $argv[1]); exit(3);';
+        $fs->run(Command::create(PHP_BINARY, ['-n', '-r', $code, '2']));
+        $fs->run(Command::create(PHP_BINARY, ['-n', '-r', $code, '5000']));
+        $fs->run(Command::create(PHP_BINARY, ['-n', '-r', $code, '2'])->withSensitiveOutput());
+        $fs->run(Command::create(PHP_BINARY, ['-n', '-r', $code, '2'])->withOutput(Command::OUTPUT_DISCARD));
+        self::assertSame(
+            ['Running shell command', 'Command completed', 'Running shell command', 'Command completed', 'Running shell command', 'Command completed', 'Running shell command', 'Command completed'],
+            array_map(
+                static function (array $logged) {
+                    return $logged[1];
+                },
+                $console->loggedStuff
+            )
+        );
+        self::assertSame(['exitCode' => 3, 'output' => "\xC3\xA8\xC3\xA8"], $console->loggedStuff[1][2]);
+        $truncated = $console->loggedStuff[3][2]['output'];
+        self::assertIsString($truncated);
+        self::assertLessThan(5000, strlen($truncated));
+        self::assertSame(1, preg_match('/^\x{E8}+\n\[\.\.\.\] \(\d+ more bytes\)$/uD', $truncated));
+        self::assertNotContains("\xC3\xA8\xC3\xA8", $console->loggedStuff[5][2]);
+        self::assertSame(['exitCode' => 3], $console->loggedStuff[7][2]);
+    }
+
+    /**
+     * @return array<array{string, bool, bool}> the content, the value of $logContent, and whether the content is logged
+     */
+    public static function provideLoggedContents()
+    {
+        return [
+            ["extension=foo\n", true, true],
+            ["extension=foo\n", false, false],
+            ["binary\0content", true, false],
+            [str_repeat('a', 5000), true, false],
+        ];
+    }
+
+    /**
+     * @dataProvider provideLoggedContents
+     *
+     * @param string $content
+     * @param bool $logContent
+     * @param bool $expectContent
+     *
+     * @return void
+     */
+    public function testWriteFileLogsOnlySmallTexts($content, $logContent, $expectContent)
+    {
+        $console = new Console(true);
+        $fs = new Local(new Logger($console), IPE_TEST_TMPDIR);
+        $file = $fs->createTemporaryFile();
+        $console->loggedStuff = [];
+        try {
+            $fs->writeFile($file, $content, $logContent);
+            self::assertSame($content, file_get_contents($file));
+        } finally {
+            unlink($file);
+        }
+        self::assertSame([[false, 'Writing file', ['path' => $file] + ($expectContent ? ['content' => $content] : ['size' => strlen($content)])]], $console->loggedStuff);
     }
 
     /**

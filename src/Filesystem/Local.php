@@ -13,6 +13,11 @@ class Local implements Filesystem
     use Traits\Filesystem;
 
     /**
+     * @var int
+     */
+    const MAX_LOGGED_BYTES = 4096;
+
+    /**
      * @var \IPE\Logger
      */
     private $logger;
@@ -266,22 +271,39 @@ class Local implements Filesystem
     {
         if ($maxBytes === null) {
             $this->logger->debug('Reading file', ['path' => $path]);
-            list($result, $errorDetails) = self::wrap(static function () use ($path) {
-                return file_get_contents($path);
-            }, 'file_get_contents');
-        } else {
-            $this->logger->debug('Reading first bytes of file', ['path' => $path, 'numBytes' => $maxBytes]);
-            list($result, $errorDetails) = self::wrap(static function () use ($path, $maxBytes) {
-                $fh = fopen($path, 'r');
-                if (!$fh) {
-                    return false;
-                }
-                $result = $maxBytes === 0 ? '' : fread($fh, $maxBytes);
-                fclose($fh);
 
-                return $result;
-            }, 'fopen');
+            return $this->getFileContents($path);
         }
+        $this->logger->debug('Reading first bytes of file', ['path' => $path, 'numBytes' => $maxBytes]);
+        list($result, $errorDetails) = self::wrap(static function () use ($path, $maxBytes) {
+            $fh = fopen($path, 'r');
+            if (!$fh) {
+                return false;
+            }
+            $result = $maxBytes === 0 ? '' : fread($fh, $maxBytes);
+            fclose($fh);
+
+            return $result;
+        }, 'fopen');
+        if ($result === false) {
+            throw new Exception\IO(self::buildErrorMessage("Failed to read file '{$path}'", $errorDetails));
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param non-empty-string $path
+     *
+     * @throws \IPE\Exception\IO
+     *
+     * @return string
+     */
+    private function getFileContents($path)
+    {
+        list($result, $errorDetails) = self::wrap(static function () use ($path) {
+            return file_get_contents($path);
+        }, 'file_get_contents');
         if ($result === false) {
             throw new Exception\IO(self::buildErrorMessage("Failed to read file '{$path}'", $errorDetails));
         }
@@ -294,9 +316,10 @@ class Local implements Filesystem
      *
      * @see \IPE\Filesystem::writeFile()
      */
-    public function writeFile($path, $content)
+    public function writeFile($path, $content, $logContent = true)
     {
-        $this->logger->debug('Writing file', ['path' => $path, 'content' => $content]);
+        $isLoggable = $logContent && strlen($content) <= self::MAX_LOGGED_BYTES && strpos($content, "\0") === false;
+        $this->logger->debug('Writing file', ['path' => $path] + ($isLoggable ? ['content' => $content] : ['size' => strlen($content)]));
         list($result, $errorDetails) = self::wrap(static function () use ($path, &$content) {
             return file_put_contents($path, $content);
         }, 'file_put_contents');
@@ -582,6 +605,19 @@ class Local implements Filesystem
      */
     public function createTemporaryFile()
     {
+        $result = $this->createEmptyTemporaryFile();
+        $this->logger->debug('Created temporary file', ['path' => $result]);
+
+        return $result;
+    }
+
+    /**
+     * @throws \IPE\Exception\IO
+     *
+     * @return non-empty-string
+     */
+    private function createEmptyTemporaryFile()
+    {
         $temporaryDirectory = $this->getTemporaryDirectory();
         list($result, $errorDetails) = self::wrap(static function () use ($temporaryDirectory) {
             return tempnam($temporaryDirectory, 'ipe');
@@ -589,7 +625,6 @@ class Local implements Filesystem
         if ($result === false) {
             throw new Exception\IO(self::buildErrorMessage('Failed to create a temporary file', $errorDetails));
         }
-        $this->logger->debug('Created temporary file', ['path' => $result]);
 
         return $result;
     }
@@ -626,6 +661,18 @@ class Local implements Filesystem
     public function deleteFile($path)
     {
         $this->logger->debug('Deleting file', ['path' => $path]);
+        $this->unlinkFile($path);
+    }
+
+    /**
+     * @param non-empty-string $path
+     *
+     * @throws \IPE\Exception\IO
+     *
+     * @return void
+     */
+    private function unlinkFile($path)
+    {
         list($result, $errorDetails) = self::wrap(static function () use ($path) {
             return unlink($path);
         }, 'unlink');
@@ -737,14 +784,20 @@ class Local implements Filesystem
         }
         $output = $command->getOutput();
         if ($output === Command::OUTPUT_SHOW) {
-            return [$this->startAndWait($commandLine, [], $command), ''];
+            $rc = $this->startAndWait($commandLine, [], $command);
+            $this->logger->debug('Command completed', ['exitCode' => $rc]);
+
+            return [$rc, ''];
         }
         $nullDevice = ['file', $this->isWindows() ? 'NUL' : '/dev/null', 'w'];
         if ($output === Command::OUTPUT_DISCARD) {
-            return [$this->startAndWait($commandLine, [1 => $nullDevice, 2 => $nullDevice], $command), ''];
+            $rc = $this->startAndWait($commandLine, [1 => $nullDevice, 2 => $nullDevice], $command);
+            $this->logger->debug('Command completed', ['exitCode' => $rc]);
+
+            return [$rc, ''];
         }
         // Files instead of pipes: a command can't block by filling a pipe buffer
-        $outputFile = $this->createTemporaryFile();
+        $outputFile = $this->createEmptyTemporaryFile();
         try {
             if ($output === Command::OUTPUT_CAPTURE_STDOUT) {
                 $rc = $this->startAndWait($commandLine, [1 => ['file', $outputFile, 'w'], 2 => $nullDevice], $command);
@@ -765,10 +818,30 @@ class Local implements Filesystem
                 }
             }
 
-            return [$rc, self::normalizeCapturedOutput($this->readFile($outputFile))];
+            $capturedOutput = self::normalizeCapturedOutput($this->getFileContents($outputFile));
+            $this->logger->debug('Command completed', ['exitCode' => $rc, 'output' => $command->hasSensitiveOutput() ? '(not logged: it may contain sensitive data)' : self::truncateForLog($capturedOutput)]);
+
+            return [$rc, $capturedOutput];
         } finally {
-            $this->deleteFile($outputFile);
+            $this->unlinkFile($outputFile);
         }
+    }
+
+    /**
+     * @param string $text
+     *
+     * @return string
+     */
+    private static function truncateForLog($text)
+    {
+        if (strlen($text) <= self::MAX_LOGGED_BYTES) {
+            return $text;
+        }
+        $result = substr($text, 0, self::MAX_LOGGED_BYTES);
+        // Don't split the last UTF-8 character
+        $result = (string) preg_replace('/[\xC0-\xFF][\x80-\xBF]*$/D', '', $result);
+
+        return $result . "\n[...] (" . (strlen($text) - strlen($result)) . ' more bytes)';
     }
 
     /**
