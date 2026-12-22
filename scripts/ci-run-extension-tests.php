@@ -18,6 +18,7 @@ use IPE\Dev\HomebrewFormula;
 use IPE\Dev\SlowExtensions;
 use IPE\Dev\TestEnvironment;
 use IPE\Dev\TestEnvironments;
+use IPE\Dev\UninstallableExtensions;
 use IPE\Extension;
 use IPE\SystemPackager\Homebrew;
 
@@ -459,12 +460,14 @@ function getMachineArchitecture(): string
 /**
  * @param string $phpVersion empty string for all
  * @param string $architecture the architecture of the machine: the test environments that don't support it are skipped
+ * @param list<class-string<Extension>> $extensionClasses
+ *
  * @throws \JsonException
  * @throws \RuntimeException
  *
  * @return list<array{extensions: non-empty-list<non-empty-string>, options: list<string>, php: string, zts: bool, environment: TestEnvironment}> the tests of the group to be run on the operating system and the architecture
  */
-function getTests(string $os, string $group, string $phpVersion, string $architecture): array
+function getTests(string $os, string $group, string $phpVersion, string $architecture, array $extensionClasses): array
 {
     $json = getenv('IPE_EXTENSION_TESTS');
     $data = json_decode(is_string($json) ? $json : '', true, 512, JSON_THROW_ON_ERROR);
@@ -491,6 +494,10 @@ function getTests(string $os, string $group, string $phpVersion, string $archite
             throw new \RuntimeException('Invalid test in IPE_EXTENSION_TESTS: ' . json_encode($test, JSON_THROW_ON_ERROR));
         }
         if ($testGroup !== $group || ($phpVersion !== '' && $test['php'] !== $phpVersion)) {
+            continue;
+        }
+        // The tests don't include the operating systems: this job may have been created for other extensions
+        if (array_any($extensions, static fn (string $extension): bool => UninstallableExtensions::isUninstallable(getHandle($extension, $extensionClasses), $os))) {
             continue;
         }
         foreach (TestEnvironments::find($test['php'], $test['zts']) as $environment) {
@@ -539,7 +546,7 @@ function main(array $argv): int
         $extensionClasses = \IPE\createApp()->make(Extension\Registry::class)->getExtensionClasses();
         /** @var array<string, bool> $preparedEnvironments */
         $preparedEnvironments = [];
-        foreach (getTests($os, $group, $phpVersion, $architecture) as $test) {
+        foreach (getTests($os, $group, $phpVersion, $architecture, $extensionClasses) as $test) {
             $description = implode(' ', $test['extensions'])
                 . ($test['options'] === [] ? '' : ' (' . implode(' ', $test['options']) . ')')
                 . " on PHP {$test['php']}" . ($test['zts'] ? ' (ZTS)' : '');

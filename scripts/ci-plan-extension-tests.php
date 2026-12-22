@@ -28,6 +28,7 @@ use IPE\Dev\HomebrewFormula;
 use IPE\Dev\SlowExtensions;
 use IPE\Dev\TestEnvironment;
 use IPE\Dev\TestEnvironments;
+use IPE\Dev\UninstallableExtensions;
 use IPE\Extension;
 
 set_error_handler(
@@ -55,7 +56,7 @@ const PATHS_REQUIRING_TESTS_REGEX = [
     '{^scripts/ci-(?:plan|run)-extension-tests\.php$}',
     '{^\.github/workflows/tests\.yml$}',
     '{^test/extensions/_bootstrap\.php$}',
-    '{^src/Dev/(?:DockerImages?|HomebrewFormula|SlowExtensions|TestEnvironments?)\.php$}',
+    '{^src/Dev/(?:DockerImages?|HomebrewFormula|SlowExtensions|TestEnvironments?|UninstallableExtensions)\.php$}',
 ];
 
 /**
@@ -573,6 +574,11 @@ function planTest(RequestedTest $test, array $extensionClasses, array $allPHPVer
             $classes[] = $class;
             $phpVersions = array_values(array_intersect($phpVersions, $class::getSupportedPHPVersions()));
         }
+    }
+    $uninstallableOperatingSystems = array_values(array_filter($operatingSystems, static fn (string $os): bool => array_any($classes, static fn (string $class): bool => UninstallableExtensions::isUninstallable($class::getHandle(), $os))));
+    if ($uninstallableOperatingSystems !== []) {
+        echo '  - Not installable on (skipped): ', implode(', ', $uninstallableOperatingSystems), "\n";
+        $operatingSystems = array_values(array_diff($operatingSystems, $uninstallableOperatingSystems));
     }
     $group = getTestGroup($classes);
     if ($group !== '') {
