@@ -2,6 +2,7 @@
 
 namespace IPE\SystemDependencies;
 
+use IPE\Exception;
 use IPE\Installer\State;
 use IPE\OS;
 use IPE\SystemDependency;
@@ -52,7 +53,11 @@ final class libvips extends SystemDependency
             );
         }
         if ($this->os instanceof OS\Posix\RHELLike) {
-            // Enterprise Linux provides them only in the remi-safe repository of Remi
+            // Enterprise Linux doesn't provide vips, but the remi-safe repository of Remi does
+            if ($this->os->getSystemPackager()->findAvailablePackage('vips-devel') === null) {
+                throw new Exception\UnsupportedOS("{$this->os->getDisplayName()} doesn't provide the vips library (on Enterprise Linux, enable the remi-safe repository of Remi)");
+            }
+
             return new Packages(
                 ['vips'],
                 ['vips-devel']
