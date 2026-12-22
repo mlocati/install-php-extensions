@@ -2,11 +2,8 @@
 
 namespace IPE\Extensions;
 
-use IPE\Architecture;
-use IPE\Exception;
 use IPE\Extension;
 use IPE\Option;
-use IPE\OS;
 use IPE\SystemDependencies;
 
 /**
@@ -81,17 +78,9 @@ final class libvips extends Extension implements
      * {@inheritdoc}
      *
      * @see \IPE\Extension\RequiresSystemDependencies::getRequiredSystemDependencies()
-     *
-     * @throws \IPE\Exception\IO
-     * @throws \IPE\Exception\UnsupportedOS
      */
     public function getRequiredSystemDependencies($version, Option\Values $options)
     {
-        if ($this->os instanceof OS\Alpine && $this->os->getNumericVersion() <= 316 && $this->php->getArchitecture()->getName() === Architecture::ARM64) {
-            // The AV1 encoder of these versions overflows the small stack that musl gives to the threads of libvips
-            throw new Exception\UnsupportedOS("libvips can't be installed on {$this->os->getDisplayName()} on ARM64: the AV1 encoder of this system makes PHP crash");
-        }
-
         return [SystemDependencies\libvips::HANDLE];
     }
 }
