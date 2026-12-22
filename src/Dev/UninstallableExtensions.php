@@ -21,6 +21,7 @@ final class UninstallableExtensions
             // Enterprise Linux 9+ provides GeoIP only in the repositories of Remi
             Extensions\geoip::HANDLE => ['almalinux9-dnf', 'almalinux10-dnf'],
             // Enterprise Linux provides vips only in the repositories of Remi
+            Extensions\vips::HANDLE => ['almalinux8-dnf', 'almalinux9-dnf', 'almalinux10-dnf'],
             Extensions\vips_xenforo::HANDLE => ['almalinux8-dnf', 'almalinux9-dnf', 'almalinux10-dnf'],
         ];
     }
