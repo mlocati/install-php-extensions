@@ -268,7 +268,7 @@ function getSources(): array
         SystemDependencies\libgearman::class . '::VERSION' => new GitTags('https://github.com/gearman/gearmand'),
         SystemDependencies\libhattrie::class . '::VERSION' => new GitTags('https://github.com/Tessil/hat-trie'),
         SystemDependencies\libidnkit::class . '::VERSION' => new WebPage('https://jprs.co.jp/idn/', '/\bidnkit-(\d+(?:\.\d+)+)/'),
-        SystemDependencies\libip2location::class . '::VERSION' => new GitTags('https://github.com/chrislim2888/IP2Location-C-Library'),
+        SystemDependencies\libip2location::class . '::VERSION' => new GitTags('https://github.com/ip2location/IP2Location-C-Library'),
         SystemDependencies\libmpdec::class . '::VERSION' => new WebPage('https://www.bytereef.org/mpdecimal/download.html', '/\bmpdecimal-(\d+(?:\.\d+)+)\.tar\.gz\b/'),
         SystemDependencies\libthai::class . '::VERSION' => new GitTags('https://github.com/tlwg/libthai'),
         SystemDependencies\libtomcrypt::class . '::VERSION' => new GitTags('https://github.com/libtom/libtomcrypt'),

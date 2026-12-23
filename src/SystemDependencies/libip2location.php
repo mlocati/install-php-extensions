@@ -19,7 +19,7 @@ final class libip2location extends CompiledLibrary
      * @internal
      * @var string
      */
-    const VERSION = '8.7.0';
+    const VERSION = '8.7.1';
 
     /**
      * {@inheritdoc}
@@ -100,7 +100,7 @@ final class libip2location extends CompiledLibrary
      */
     protected function getSourceURL()
     {
-        return 'https://codeload.github.com/chrislim2888/IP2Location-C-Library/tar.gz/' . self::VERSION;
+        return 'https://codeload.github.com/ip2location/IP2Location-C-Library/tar.gz/' . self::VERSION;
     }
 
     /**
