@@ -239,6 +239,42 @@ final class PrecompiledExtensionsTest extends TestCase
     /**
      * @return void
      */
+    public function testCaraPHPace()
+    {
+        $downloader = M::mock(Downloader::class);
+        $url = 'https://caraphpace.dev/api/loader?';
+        self::assertSame("{$url}php=8.4.27&arch=arm64&zts=0&libc=glibc", (new Extensions\caraphpace(self::createPHP(), self::createOS(OS\Debian::class, 13), $downloader))->getBinaryArchiveURL(''));
+        self::assertSame("{$url}php=8.5.14&arch=amd64&zts=1&libc=musl&version=v0.4.1", (new Extensions\caraphpace(self::createPHP(805, true, 64, '8.5.14', 'x86_64'), self::createOS(OS\Alpine::class, 323), $downloader))->getBinaryArchiveURL('0.4.1'));
+        self::assertSame("{$url}php=8.4.27&arch=arm64&zts=0&libc=glibc", (new Extensions\caraphpace(self::createPHP(), self::createOS(OS\Wolfi::class, 0), $downloader))->getBinaryArchiveURL(''));
+        self::assertSame("{$url}php=8.4.27&arch=arm64&zts=0&os=macos", (new Extensions\caraphpace(self::createPHP(), self::createOS(OS\MacOS::class, 1500), $downloader))->getBinaryArchiveURL(''));
+        $extension = new Extensions\caraphpace(self::createPHP(), self::createOS(OS\Debian::class, 13, self::createFilesystem(['/src/caraphpace.so'])), $downloader);
+        self::assertSame('/src/caraphpace.so', $extension->findBinaryModule('/src', ''));
+        self::assertFalse($extension->isZendExtension());
+        $this->expectException(Exception\UnsupportedOS::class);
+        (new Extensions\caraphpace(self::createPHP(), self::createOS(OS\Windows::class, 0), $downloader))->getBinaryArchiveURL('');
+    }
+
+    /**
+     * @return void
+     */
+    public function testCaraPHPaceToken()
+    {
+        $extension = new Extensions\caraphpace(self::createPHP(), self::createOS(OS\Debian::class, 13), M::mock(Downloader::class));
+        $previous = getenv(Extensions\caraphpace::TOKEN_VARIABLE);
+        try {
+            putenv(Extensions\caraphpace::TOKEN_VARIABLE . "=secret\n");
+            self::assertSame(['Authorization' => 'Bearer secret'], $extension->getBinaryArchiveHeaders());
+            putenv(Extensions\caraphpace::TOKEN_VARIABLE);
+            $this->expectException(Exception\UnsupportedExtension::class);
+            $extension->getBinaryArchiveHeaders();
+        } finally {
+            putenv(Extensions\caraphpace::TOKEN_VARIABLE . ($previous === false ? '' : "={$previous}"));
+        }
+    }
+
+    /**
+     * @return void
+     */
     public function testNonPosixSystem()
     {
         $os = M::mock(OS\Windows::class);

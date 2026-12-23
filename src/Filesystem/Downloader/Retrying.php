@@ -4,8 +4,9 @@ namespace IPE\Filesystem\Downloader;
 
 use IPE\Exception;
 use IPE\Filesystem\Downloader;
+use IPE\Filesystem\DownloaderWithHeaders;
 
-final class Retrying implements Downloader
+final class Retrying implements DownloaderWithHeaders
 {
     /**
      * The default number of seconds to wait before retrying a failed download.
@@ -56,6 +57,19 @@ final class Retrying implements Downloader
         $actualDownloader = $this->actualDownloader;
         $this->run($url, static function () use ($actualDownloader, $url, $filename) {
             $actualDownloader->saveAs($url, $filename);
+        });
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * @see \IPE\Filesystem\DownloaderWithHeaders::saveAsWithHeaders()
+     */
+    public function saveAsWithHeaders($url, $filename, array $headers)
+    {
+        $actualDownloader = Headers::requireSupport($this->actualDownloader);
+        $this->run($url, static function () use ($actualDownloader, $url, $filename, $headers) {
+            $actualDownloader->saveAsWithHeaders($url, $filename, $headers);
         });
     }
 

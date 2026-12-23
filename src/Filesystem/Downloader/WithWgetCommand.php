@@ -5,8 +5,9 @@ namespace IPE\Filesystem\Downloader;
 use IPE\Exception;
 use IPE\Filesystem;
 use IPE\Filesystem\Command;
+use IPE\Filesystem\DownloaderWithHeaders;
 
-final class WithWgetCommand extends WithCommand
+final class WithWgetCommand extends WithCommand implements DownloaderWithHeaders
 {
     /**
      * @param array{proxy?: string, insecure?: bool} $config
@@ -26,6 +27,22 @@ final class WithWgetCommand extends WithCommand
         }
 
         return null;
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * @see \IPE\Filesystem\DownloaderWithHeaders::saveAsWithHeaders()
+     */
+    public function saveAsWithHeaders($url, $filename, array $headers)
+    {
+        $configDir = $this->fs->createVolatileDirectory();
+        $config = '';
+        foreach (Headers::format($headers) as $header) {
+            $config .= "header = {$header}\n";
+        }
+        $configFile = $this->writePrivateFile($configDir, $config);
+        $this->download($url, $filename, ['--max-redirect=0', "--config={$configFile}"]);
     }
 
     /**

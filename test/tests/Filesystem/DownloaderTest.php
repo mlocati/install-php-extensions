@@ -4,7 +4,10 @@ namespace IPE\Test\Filesystem;
 
 use IPE\Exception;
 use IPE\Filesystem;
+use IPE\Filesystem\Command;
 use IPE\Filesystem\Downloader;
+use IPE\Filesystem\DownloaderWithHeaders;
+use IPE\Test\Support\PSRLogger;
 use IPE\Test\Support\TestCase;
 use Mockery as M;
 
@@ -474,6 +477,7 @@ final class DownloaderTest extends TestCase
      */
     private static function checkDownloaderWithoutProxy(Downloader $downloader)
     {
+        self::checkHeaders($downloader);
         try {
             $downloader->getContent('http://127.0.0.1:' . IPE_TEST_WEBSERVER_PORT . '/does-not-exist');
             self::fail('Expected exception not thrown');
@@ -491,6 +495,106 @@ final class DownloaderTest extends TestCase
         self::assertSame('This the content of file #1!', $content);
         $userAgent = $downloader->getContent('http://127.0.0.1:' . IPE_TEST_WEBSERVER_PORT . '/dump-useragent.php');
         self::assertMatchesRegularExpression('#^IPE-\w+ ' . preg_quote('(+https://github.com/mlocati/install-php-extensions)', '#') . '$#D', $userAgent);
+    }
+
+    /**
+     * @return void
+     */
+    private static function checkHeaders(Downloader $downloader)
+    {
+        if ($downloader instanceof Downloader\WithBusyBoxWgetCommand) {
+            return;
+        }
+        self::assertInstanceOf(DownloaderWithHeaders::class, $downloader);
+        $target = self::$fs->createVolatileDirectory();
+        $file = $target->getPath() . '/file';
+        $baseUrl = 'http://127.0.0.1:' . IPE_TEST_WEBSERVER_PORT;
+        $headers = ['Authorization' => 'Bearer s3cr3t', 'X-Test' => '# a "quoted" \\value\\ = $1; \'b\''];
+        $downloader->saveAsWithHeaders("{$baseUrl}/dump-headers.php", $file, $headers);
+        self::assertSame(implode("\n", $headers), self::$fs->readFile($file));
+        self::assertSame("\n", $downloader->getContent("{$baseUrl}/redirect.php"));
+        try {
+            $downloader->saveAsWithHeaders("{$baseUrl}/redirect.php", $file, $headers);
+            self::fail('Expected exception not thrown');
+        } catch (Exception\IO $x) {
+            self::assertStringNotContainsString('s3cr3t', $x->getMessage());
+        }
+        try {
+            $downloader->saveAsWithHeaders("{$baseUrl}/forbidden.php", $file, $headers);
+            self::fail('Expected exception not thrown');
+        } catch (Exception\IO\Forbidden $x) {
+            self::assertStringNotContainsString('s3cr3t', $x->getMessage());
+        }
+        foreach ([['X-Test' => "a\nX-Other: b"], ['X-Test' => "a\r"], ['X-Test' => ' '], ["X-Test: a\nX-Other" => 'b']] as $invalidHeaders) {
+            try {
+                $downloader->saveAsWithHeaders("{$baseUrl}/dump-headers.php", $file, $invalidHeaders);
+                self::fail('Expected exception not thrown');
+            } catch (Exception\InvalidArgument $x) {
+                self::assertMatchesRegularExpression('/^Invalid (name|value) of /', $x->getMessage());
+            }
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testHeadersAreNotInTheCommandLineNorInTheLogs()
+    {
+        $logger = new PSRLogger();
+        $fs = M::mock(new Filesystem\Local(new \IPE\Logger($logger)))->makePartial();
+        $config = '';
+        $arguments = [];
+        $fs->shouldReceive('resolveCommand')->with('curl')->andReturn('/usr/bin/curl');
+        $fs->shouldReceive('run')->andReturnUsing(static function (Command $command) use (&$config, &$arguments) {
+            $arguments = $command->getArguments();
+            $index = array_search('--config', $arguments, true);
+            if ($index !== false) {
+                $config = $arguments[$index + 1];
+                self::assertSame("header = \"X-Key: s3cr3t\"\nheader = \"X-Quotes: a \\\"b\\\" \\\\c\"\n", file_get_contents($config));
+                if (DIRECTORY_SEPARATOR === '/') {
+                    self::assertSame(0700, fileperms(dirname($config)) & 0777);
+                }
+            }
+
+            return [0, 'curl 8.7.1'];
+        });
+        self::assertInstanceOf(Filesystem::class, $fs);
+        $downloader = Downloader\WithCurlCommand::createIfAvailable([], $fs, new \IPE\Logger($logger));
+        self::assertInstanceOf(Downloader\WithCurlCommand::class, $downloader);
+        $downloader->saveAsWithHeaders('https://www.example.com/file.tgz', '/tmp/file.tgz', ['X-Key' => 's3cr3t', 'X-Quotes' => 'a "b" \\c']);
+        self::assertStringNotContainsString('s3cr3t', implode(' ', $arguments));
+        $log = json_encode($logger->loggedStuff);
+        self::assertIsString($log);
+        self::assertStringContainsString('Writing file', $log);
+        self::assertStringNotContainsString('s3cr3t', $log);
+        self::assertNotSame('', $config);
+        self::assertFalse(self::$fs->isFile($config));
+    }
+
+    /**
+     * @return void
+     */
+    public function testAuthenticatedDownloadIsNotCached()
+    {
+        $fs = self::$fs;
+        $cache = $fs->createVolatileDirectory();
+        $actualDownloader = M::mock(DownloaderWithHeaders::class);
+        $actualDownloader->shouldReceive('getFilesystem')->andReturn($fs);
+        $actualDownloader->shouldReceive('saveAsWithHeaders')->twice()->with('https://test.example.org/file', '/target', ['X-Key' => 's3cr3t']);
+        $downloader = new Downloader\Cached(new Downloader\Retrying($actualDownloader, new \IPE\Logger(), 1, 0), new \IPE\Logger(), $cache->getPath());
+        $downloader->saveAsWithHeaders('https://test.example.org/file', '/target', ['X-Key' => 's3cr3t']);
+        $downloader->saveAsWithHeaders('https://test.example.org/file', '/target', ['X-Key' => 's3cr3t']);
+        self::assertSame([], $fs->listDirectoryContents($cache->getPath()));
+    }
+
+    /**
+     * @return void
+     */
+    public function testDownloaderWithoutAuthentication()
+    {
+        $downloader = new Downloader\Retrying(M::mock(Downloader::class), new \IPE\Logger(), 1, 0);
+        $this->expectException(Exception\IO::class);
+        $downloader->saveAsWithHeaders('https://test.example.org/file', '/target', ['X-Key' => 's3cr3t']);
     }
 
     /**

@@ -1,0 +1,1 @@
+<?= isset($_SERVER['HTTP_AUTHORIZATION']) ? $_SERVER['HTTP_AUTHORIZATION'] : '', "\n", isset($_SERVER['HTTP_X_TEST']) ? $_SERVER['HTTP_X_TEST'] : '';

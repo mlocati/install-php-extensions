@@ -4,10 +4,11 @@ namespace IPE\Filesystem\Downloader;
 
 use IPE\Exception;
 use IPE\Filesystem\Downloader;
+use IPE\Filesystem\DownloaderWithHeaders;
 use IPE\Service\Regex;
 use IPE\Service\Url;
 
-final class Cached implements Downloader
+final class Cached implements DownloaderWithHeaders
 {
     /**
      * @var \IPE\Logger
@@ -96,6 +97,17 @@ final class Cached implements Downloader
             });
         }
         $fs->copyFile($cachedFilename, $filename);
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * @see \IPE\Filesystem\DownloaderWithHeaders::saveAsWithHeaders()
+     */
+    public function saveAsWithHeaders($url, $filename, array $headers)
+    {
+        // Not cached: the file may be specific to the owner of the credentials
+        Headers::requireSupport($this->actualDownloader)->saveAsWithHeaders($url, $filename, $headers);
     }
 
     /**

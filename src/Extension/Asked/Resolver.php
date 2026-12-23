@@ -1294,7 +1294,8 @@ abstract class Resolver
     {
         try {
             $url = $extension->getBinaryArchiveURL($versionRequirements);
-            $path = $url === '' ? $state->getVolatileDir()->createSubdir() : $this->archiveFetcher->fetch($url, ArchiveFormat::TAR_GZ, $state->getVolatileDir());
+            $headers = $extension instanceof Extension\RequiresBinaryArchiveCredentials ? $extension->getBinaryArchiveHeaders() : [];
+            $path = $url === '' ? $state->getVolatileDir()->createSubdir() : $this->archiveFetcher->fetch($url, ArchiveFormat::TAR_GZ, $state->getVolatileDir(), $headers);
         } catch (Exception\IO\NotFound $_) {
             return '';
         } catch (Exception\IO\Forbidden $x) {
