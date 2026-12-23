@@ -16,6 +16,41 @@ use Mockery as M;
 final class RedisTest extends TestCase
 {
     /**
+     * @return list<array{int, string, string}>
+     */
+    public static function provideDefaultVersionRequirements()
+    {
+        return [
+            [506, '5.6.40', '4.3.0'],
+            [701, '7.1.33', '5.3.7'],
+            [703, '7.3.33', '6.0.2'],
+            [704, '7.4.22', '6.3.0'],
+            [704, '7.4.23', ''],
+            [800, '8.0.9', '6.3.0'],
+            [800, '8.0.10', ''],
+            [801, '8.1.0', ''],
+            [806, '8.6.0', ''],
+        ];
+    }
+
+    /**
+     * @dataProvider provideDefaultVersionRequirements
+     *
+     * @param int $majorMinorVersion
+     * @param string $baseVersion
+     * @param string $expected
+     *
+     * @return void
+     */
+    public function testDefaultVersionRequirements($majorMinorVersion, $baseVersion, $expected)
+    {
+        $php = M::mock(PHPInfo::class);
+        $php->shouldReceive('getMajorMinorVersion')->andReturn($majorMinorVersion);
+        $php->shouldReceive('getBaseVersion')->andReturn($baseVersion);
+        self::assertSame($expected, (new redis($php, M::mock(OS\Alpine::class)))->getDefaultVersionRequirements());
+    }
+
+    /**
      * @return list<array{int, string, bool, list<string>}>
      */
     public static function provideLZF()

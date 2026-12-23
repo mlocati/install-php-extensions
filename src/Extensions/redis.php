@@ -40,7 +40,7 @@ final class redis extends Extension implements
      */
     public static function getSupportedPHPVersions()
     {
-        return ['5.5', '5.6', '7.0', '7.1', '7.2', '7.3', '7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5'];
+        return ['5.5', '5.6', '7.0', '7.1', '7.2', '7.3', '7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6'];
     }
 
     /**
@@ -97,8 +97,16 @@ final class redis extends Extension implements
         if ($phpVersion <= 701) {
             return '5.3.7';
         }
+        if ($phpVersion <= 703) {
+            return '6.0.2';
+        }
+        $phpBaseVersion = $this->php->getBaseVersion();
+        // redis 6.4.0 requires ZSTR_MAX_LEN, added in PHP 7.4.23 and 8.0.10
+        if (version_compare($phpBaseVersion, '7.4.23', '<') || $phpVersion === 800 && version_compare($phpBaseVersion, '8.0.10', '<')) {
+            return '6.3.0';
+        }
 
-        return $phpVersion <= 703 ? '6.0.2' : '';
+        return '';
     }
 
     /**
