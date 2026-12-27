@@ -26,7 +26,7 @@ final class libfbclient extends CompiledLibrary
      * @internal
      * @var string
      */
-    const VERSION = '5.0.4.1812-0';
+    const VERSION = '5.0.5.2084-0';
 
     /**
      * @internal
