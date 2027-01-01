@@ -4,10 +4,11 @@ namespace IPE\Filesystem\Downloader;
 
 use IPE\Exception;
 use IPE\Filesystem;
+use IPE\Filesystem\DownloaderWithHeaders;
 use IPE\Service\Url;
 use IPE\Traits\WarningCatcher;
 
-final class WithCurlExtension extends AbstractDownloader
+final class WithCurlExtension extends AbstractDownloader implements DownloaderWithHeaders
 {
     use WarningCatcher;
 
@@ -48,6 +49,19 @@ final class WithCurlExtension extends AbstractDownloader
     }
 
     /**
+     * {@inheritdoc}
+     *
+     * @see \IPE\Filesystem\DownloaderWithHeaders::saveAsWithHeaders()
+     */
+    public function saveAsWithHeaders($url, $filename, array $headers)
+    {
+        $this->fs->writeFile($filename, $this->fetch($url, [
+            CURLOPT_HTTPHEADER => Headers::format($headers),
+            CURLOPT_MAXREDIRS => 0,
+        ]));
+    }
+
+    /**
      * @return array<int, mixed> the cURL options, keyed by the CURLOPT_* constants
      */
     private function createOptions()
@@ -75,12 +89,13 @@ final class WithCurlExtension extends AbstractDownloader
 
     /**
      * @param non-empty-string $url
+     * @param array<int, mixed> $extraOptions the cURL options, keyed by the CURLOPT_* constants
      *
      * @throws \IPE\Exception\IO
      *
      * @return string
      */
-    private function fetch($url)
+    private function fetch($url, array $extraOptions = [])
     {
         $url = Url::validate($url);
         $this->logger->debug('Downloading with cURL extension', ['url' => $url]);
@@ -96,7 +111,7 @@ final class WithCurlExtension extends AbstractDownloader
 
                 return $error !== '' ? $error : ('cURL error #' . curl_errno($ch));
             };
-            $options = [CURLOPT_RETURNTRANSFER => true] + $this->options;
+            $options = [CURLOPT_RETURNTRANSFER => true] + $extraOptions + $this->options;
             list($success, $errorDetails) = self::wrap(static function () use ($ch, $options) {
                 return curl_setopt_array($ch, $options);
             }, 'curl_setopt_array()');

@@ -5,6 +5,7 @@ namespace IPE\Filesystem\Downloader;
 use IPE\Exception;
 use IPE\Filesystem;
 use IPE\Filesystem\Command;
+use IPE\Filesystem\VolatileDirectory;
 use IPE\Service\Url;
 
 abstract class WithCommand extends AbstractDownloader
@@ -31,11 +32,26 @@ abstract class WithCommand extends AbstractDownloader
      */
     public function saveAs($url, $filename)
     {
+        $this->download($url, $filename);
+    }
+
+    /**
+     * @param non-empty-string $url
+     * @param non-empty-string $filename
+     * @param list<string> $extraArguments
+     *
+     * @throws \IPE\Exception\InvalidArgument
+     * @throws \IPE\Exception\IO
+     *
+     * @return void
+     */
+    protected function download($url, $filename, array $extraArguments = [])
+    {
         $url = Url::validate($url);
         $this->logger->debug('Downloading with command', ['command' => $this->command, 'url' => $url]);
         $command = Command::create(
             $this->command,
-            $this->buildDownloadArguments($url, str_replace('/', $this->fs->getDirectorySeparator(), $filename))
+            array_merge($extraArguments, $this->buildDownloadArguments($url, str_replace('/', $this->fs->getDirectorySeparator(), $filename)))
         );
         $environment = $this->buildDownloadEnvironment();
         if ($environment !== []) {
@@ -46,6 +62,25 @@ abstract class WithCommand extends AbstractDownloader
             $class = $this->getErrorResponseClass($rc, $output);
             throw new $class("Failed to download {$url} with {$this->command}:\n{$output}");
         }
+    }
+
+    /**
+     * To pass secrets to the command: the other users can read its arguments, and they are logged.
+     *
+     * @param string $contents
+     *
+     * @throws \IPE\Exception\IO
+     *
+     * @return non-empty-string
+     */
+    protected function writePrivateFile(VolatileDirectory $volatileDir, $contents)
+    {
+        $directory = $volatileDir->getPath() . $this->fs->getDirectorySeparator() . 'private';
+        $this->fs->createDirectory($directory, 0700);
+        $file = $directory . $this->fs->getDirectorySeparator() . 'config';
+        $this->fs->writeFile($file, $contents, false);
+
+        return $file;
     }
 
     /**

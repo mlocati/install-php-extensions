@@ -459,6 +459,10 @@ function planMonitorTests(string $phpVersion, array $extensionClasses, array $al
         if (in_array($phpVersion, $supported, true) || array_intersect($previousPHPVersions, $supported) === []) {
             continue;
         }
+        if (requiresCredentials($class)) {
+            echo "- {$handle}: skipped (it requires credentials)\n";
+            continue;
+        }
         $zts = array_find([false, true], static fn (bool $zts): bool => supportsThreadSafety($class, $phpVersion, $zts) && array_any(DockerImages::find($phpVersion, $zts), static fn (DockerImage $image): bool => $image->getOS() === $os));
         if ($zts === null) {
             echo "- {$handle}: skipped (no Docker image)\n";
@@ -502,6 +506,16 @@ function getTestGroup(array $classes): string
     $slowHandles = array_values(array_intersect(SlowExtensions::getHandles(), array_map(static fn (string $class): string => $class::getHandle(), $classes)));
 
     return implode('+', $slowHandles);
+}
+
+/**
+ * The CI has no credentials for the vendors.
+ *
+ * @param class-string<Extension> $class
+ */
+function requiresCredentials(string $class): bool
+{
+    return is_subclass_of($class, Extension\RequiresBinaryArchiveCredentials::class);
 }
 
 /**
@@ -571,6 +585,11 @@ function planTest(RequestedTest $test, array $extensionClasses, array $allPHPVer
             echo "  - {$extension} is not supported by IPE: it may work with any PHP version\n";
         } else {
             echo "  - {$extension} supports PHP ", implode(', ', $class::getSupportedPHPVersions()), "\n";
+            if (requiresCredentials($class)) {
+                echo "  => skipped: {$extension} requires credentials\n";
+
+                return [];
+            }
             $classes[] = $class;
             $phpVersions = array_values(array_intersect($phpVersions, $class::getSupportedPHPVersions()));
         }

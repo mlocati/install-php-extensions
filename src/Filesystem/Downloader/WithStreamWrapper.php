@@ -4,11 +4,12 @@ namespace IPE\Filesystem\Downloader;
 
 use IPE\Exception;
 use IPE\Filesystem;
+use IPE\Filesystem\DownloaderWithHeaders;
 use IPE\Service\Regex;
 use IPE\Service\Url;
 use IPE\Traits\WarningCatcher;
 
-final class WithStreamWrapper extends AbstractDownloader
+final class WithStreamWrapper extends AbstractDownloader implements DownloaderWithHeaders
 {
     use WarningCatcher;
 
@@ -73,13 +74,37 @@ final class WithStreamWrapper extends AbstractDownloader
      */
     public function saveAs($url, $filename)
     {
+        $this->saveWithContext($url, $filename, $this->context);
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * @see \IPE\Filesystem\DownloaderWithHeaders::saveAsWithHeaders()
+     */
+    public function saveAsWithHeaders($url, $filename, array $headers)
+    {
+        $this->saveWithContext($url, $filename, $this->createContext(Headers::format($headers)));
+    }
+
+    /**
+     * @param non-empty-string $url
+     * @param non-empty-string $filename
+     * @param resource $context
+     *
+     * @throws \IPE\Exception\IO
+     *
+     * @return void
+     */
+    private function saveWithContext($url, $filename, $context)
+    {
         $url = Url::validate($url);
         $this->logger->debug('Downloading with fopen()', ['url' => $url, 'filename' => $filename]);
         if (function_exists('http_clear_last_response_headers')) {
             http_clear_last_response_headers();
         }
-        list($stream, $errorDetails) = self::wrap(function () use ($url) {
-            return fopen($url, 'rb', false, $this->context);
+        list($stream, $errorDetails) = self::wrap(static function () use ($url, $context) {
+            return fopen($url, 'rb', false, $context);
         }, 'fopen');
         if ($stream === false) {
             throw self::createFetchException($url, $errorDetails);
@@ -119,9 +144,11 @@ final class WithStreamWrapper extends AbstractDownloader
     }
 
     /**
+     * @param list<non-empty-string> $headers
+     *
      * @return resource
      */
-    private function createContext()
+    private function createContext(array $headers = [])
     {
         $options = [
             'method' => 'GET',
@@ -135,6 +162,12 @@ final class WithStreamWrapper extends AbstractDownloader
             if ($this->hasProxyAuthentication()) {
                 $options['header'] = 'Proxy-Authorization: Basic ' . base64_encode($this->getProxyUserPassword()) . "\r\n";
             }
+        }
+
+        if ($headers !== []) {
+            $options['header'] = (isset($options['header']) ? $options['header'] : '') . implode("\r\n", $headers) . "\r\n";
+            // 1 means that no redirect is followed
+            $options['max_redirects'] = 1;
         }
 
         $contextOptions = ['http' => $options];
