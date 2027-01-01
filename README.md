@@ -256,7 +256,7 @@ Below the handles there are the Composer package names that can be used to speci
 | mongo |  |  |  |  |  |  |  |  |  |  |  |  | &check; | &check; |
 | mongodb<br><sub>mongodb/mongodb-extension</sub> | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; |
 | mosquitto[&#x24D8;](#mosquitto) |  |  |  |  |  |  |  | &check; | &check; | &check; | &check; | &check; | &check; | &check; |
-| msgpack<br><sub>msgpack/msgpack-php</sub> |  | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; |
+| msgpack<br><sub>msgpack/msgpack-php</sub> | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; |
 | mssql<br><sub>php/mssql</sub> |  |  |  |  |  |  |  |  |  |  |  |  | &check; | &check; |
 | mysql<br><sub>php/mysql</sub> |  |  |  |  |  |  |  |  |  |  |  |  | &check; | &check; |
 | mysqli<br><sub>php/mysqli</sub> | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; | &check; |
